@@ -3987,5 +3987,229 @@
 <!-- Mascot bot brain removed Nov 26, 2026: Bharath's mascot-controller.js now drives this stage (3D GLB mascot, picture fallback kept in the markup). -->
 
 <script src="mascot-controller.js?v=3d2"></script>
+<style>
+  /* ===== Build batch (Nov 28, 2026): briefing + queue board, clinic small details ===== */
+  #page-briefing .bq-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 14px 0 18px; }
+  #page-briefing .bq-tile { background: var(--panel, #fff); border: 1px solid var(--line, #e3e9e6); border-radius: 14px; padding: 14px 16px; }
+  #page-briefing .bq-tile b { display: block; font-size: 26px; line-height: 1.1; color: var(--ink, #16333b); }
+  #page-briefing .bq-tile span { font-size: 12.5px; color: var(--ink-2, #5c6f6a); }
+  #page-briefing .bq-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  #page-briefing .bq-head .sp { flex: 1; }
+  #page-briefing .bq-updated { font-size: 12px; color: var(--ink-2, #5c6f6a); }
+  #page-briefing .bq-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .bq-doc { background: var(--panel, #fff); border: 1px solid var(--line, #e3e9e6); border-radius: 16px; padding: 16px; }
+  .bq-doc h3 { margin: 0 0 2px; font-size: 16px; color: var(--ink, #16333b); }
+  .bq-doc .bq-dept { font-size: 12.5px; color: var(--ink-2, #5c6f6a); margin-bottom: 10px; }
+  .bq-now { background: color-mix(in srgb, var(--teal, #0e7c86) 9%, transparent); border: 1px solid color-mix(in srgb, var(--teal, #0e7c86) 35%, transparent); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+  .bq-now .bq-lab { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--teal, #0e7c86); text-transform: uppercase; }
+  .bq-now .bq-who { font-size: 16px; font-weight: 700; color: var(--ink, #16333b); }
+  .bq-now .bq-tok, .bq-wait .bq-tok { font-family: ui-monospace, monospace; font-weight: 700; }
+  .bq-none { font-size: 13.5px; color: var(--ink-2, #5c6f6a); padding: 8px 0; }
+  .bq-wait { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px dashed var(--line, #e3e9e6); font-size: 14px; color: var(--ink, #16333b); }
+  .bq-wait .bq-pos { width: 22px; height: 22px; border-radius: 50%; background: var(--surface-2, #eef3f1); color: var(--ink-2, #5c6f6a); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
+  .bq-wait .sp { flex: 1; }
+  .bq-wait .bq-slip { border: 1px solid var(--line, #e3e9e6); background: transparent; color: var(--ink-2, #5c6f6a); border-radius: 8px; font-size: 12px; padding: 4px 8px; cursor: pointer; }
+  .bq-next { margin-top: 10px; font-size: 13px; color: var(--ink-2, #5c6f6a); }
+  .bq-call { width: 100%; margin-top: 12px; }
+  .bq-call[disabled] { opacity: .45; cursor: not-allowed; }
+  .bq-skel { border-radius: 14px; min-height: 120px; background: linear-gradient(100deg, var(--surface-2, #eef3f1) 40%, color-mix(in srgb, var(--surface-2, #eef3f1) 55%, #fff) 50%, var(--surface-2, #eef3f1) 60%); background-size: 200% 100%; animation: bqShimmer 1.3s infinite; }
+  @keyframes bqShimmer { from { background-position: 180% 0; } to { background-position: -20% 0; } }
+  #paSlip { display: none; }
+  @media print {
+    body.pa-print-slip #paSlip { display: block; font-family: Georgia, serif; color: #000; padding: 24px; }
+    body.pa-print-slip #paSlip .sl-hosp { font-size: 20px; font-weight: 700; }
+    body.pa-print-slip #paSlip .sl-tok { font-size: 64px; font-weight: 800; line-height: 1.1; }
+    body.pa-print-slip #paSlip .sl-row { font-size: 16px; margin-top: 6px; }
+    body.pa-print-board #page-briefing { position: static !important; }
+    body.pa-print-board .sidebar, body.pa-print-board .topbar, body.pa-print-board .bq-noprint { display: none !important; }
+    body.pa-print-slip .sidebar, body.pa-print-slip .topbar, body.pa-print-slip main, body.pa-print-slip .main { display: none !important; }
+  }
+</style>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function getState() { try { return (typeof state !== 'undefined') ? state : null; } catch (e) { return null; } }
+  function modeIs(m) { try { return (typeof currentMode !== 'undefined') && currentMode === m; } catch (e) { return false; } }
+  function readOnly() { try { return typeof window.__liveReadOnly === 'function' && window.__liveReadOnly(); } catch (e) { return false; } }
+
+  /* ---------- Nav item + page ---------- */
+  var navBtn = document.createElement('button');
+  navBtn.className = 'nav-item'; navBtn.type = 'button'; navBtn.dataset.page = 'briefing';
+  navBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M9 11h6M9 15h4"/></svg><span>Briefing &amp; Queue</span>';
+  var ov = document.querySelector('.nav-item[data-page="overview"]');
+  if (ov && ov.parentNode) ov.parentNode.insertBefore(navBtn, ov.nextSibling); else document.body.appendChild(navBtn);
+
+  var sec = document.createElement('section');
+  sec.className = 'page'; sec.id = 'page-briefing';
+  sec.innerHTML =
+    '<div class="bq-head"><div><h2 style="margin:0" id="bqGreet">Morning briefing</h2>' +
+    '<p style="margin:3px 0 0; color:var(--ink-2); font-size:13.5px">The day at a glance, then the live queue doctor by doctor.</p></div>' +
+    '<div class="sp"></div><span class="bq-updated" id="bqUpdated"></span>' +
+    '<button class="btn small ghost bq-noprint" id="bqMute" type="button">Sound: on</button>' +
+    '<button class="btn small ghost bq-noprint" id="bqPrint" type="button">Print day list</button></div>' +
+    '<div class="bq-tiles" id="bqTiles"></div>' +
+    '<div class="bq-grid" id="bqGrid"><div class="bq-skel"></div><div class="bq-skel"></div></div>';
+  var apptPage = $('page-appointments');
+  if (apptPage && apptPage.parentNode) apptPage.parentNode.insertBefore(sec, apptPage);
+  else document.querySelector('main').appendChild(sec);
+  try { if (typeof PAGE_META !== 'undefined') PAGE_META.briefing = { h1: 'Briefing & Queue', sub: 'The morning picture and the live queue, doctor by doctor.' }; } catch (e) {}
+
+  var slip = document.createElement('div'); slip.id = 'paSlip'; document.body.appendChild(slip);
+
+  navBtn.addEventListener('click', function () {
+    if (typeof showPage === 'function') showPage('briefing');
+    else {
+      document.querySelectorAll('.page').forEach(function (p) { p.classList.toggle('active', p.id === 'page-briefing'); });
+      document.querySelectorAll('.nav-item').forEach(function (n) { n.classList.toggle('active', n === navBtn); });
+      var g = $('greeting'); if (g) g.textContent = 'Briefing & Queue';
+    }
+    renderBoard();
+  });
+  $('bqPrint').addEventListener('click', function () {
+    document.body.classList.add('pa-print-board'); window.print();
+    setTimeout(function () { document.body.classList.remove('pa-print-board'); }, 800);
+  });
+
+  /* ---------- Sound (booking chime) ---------- */
+  var muted = false; try { muted = localStorage.getItem('bq_mute') === '1'; } catch (e) {}
+  var muteBtn = $('bqMute');
+  function paintMute() { muteBtn.textContent = muted ? 'Sound: off' : 'Sound: on'; }
+  paintMute();
+  muteBtn.addEventListener('click', function () { muted = !muted; try { localStorage.setItem('bq_mute', muted ? '1' : '0'); } catch (e) {} paintMute(); });
+  var actx = null;
+  function chime() {
+    if (muted) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      var t0 = actx.currentTime;
+      [880, 1318].forEach(function (f, i) {
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.frequency.value = f; o.type = 'sine';
+        g.gain.setValueAtTime(0.0001, t0 + i * 0.16);
+        g.gain.exponentialRampToValueAtTime(0.12, t0 + i * 0.16 + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.16 + 0.3);
+        o.connect(g); g.connect(actx.destination); o.start(t0 + i * 0.16); o.stop(t0 + i * 0.16 + 0.32);
+      });
+    } catch (e) {}
+  }
+
+  /* ---------- Board ---------- */
+  var seen = null; // appointment ids already known (chime fires only for genuinely new ones)
+  var baseTitle = document.title;
+  function todayRows(st) {
+    return (st.appointments || []).filter(function (a) { return !a.dateWord || a.dateWord === 'Today'; });
+  }
+  function hospName() {
+    var sel = $('hospSelect');
+    if (sel && sel.selectedOptions && sel.selectedOptions[0]) return sel.selectedOptions[0].textContent.trim();
+    return window.__liveHospName || 'the clinic';
+  }
+  function renderBoard() {
+    var st = getState(); if (!st || !st.appointments) return;
+    var rows = todayRows(st);
+    var waiting = rows.filter(function (a) { return a.queue === 'waiting'; });
+    var doctors = [];
+    rows.forEach(function (a) { if (doctors.indexOf(a.doctor) === -1) doctors.push(a.doctor); });
+
+    /* tab title waiting count */
+    document.title = waiting.length ? '(' + waiting.length + ' waiting) ' + baseTitle : baseTitle;
+
+    /* chime on a genuinely new booking (live mode only; the demo story swaps data wholesale) */
+    if (seen && modeIs('clinic')) {
+      var fresh = rows.some(function (a) { return !seen[a.id]; });
+      if (fresh) chime();
+    }
+    if (!seen) seen = {};
+    rows.forEach(function (a) { seen[a.id] = true; });
+
+    if (!sec.classList.contains('active')) return;
+    var h = new Date().getHours();
+    var greetWord = (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening');
+    try { if (typeof greetingText === 'function') greetWord = greetingText().split(',')[0].split('—')[0].trim(); } catch (e) {}
+    $('bqGreet').textContent = greetWord + ' · ' + hospName();
+    var ready = (st.reports || []).filter(function (r) { return r.stage === 2; }).length;
+    $('bqTiles').innerHTML =
+      '<div class="bq-tile"><b>' + rows.length + '</b><span>Appointments today</span></div>' +
+      '<div class="bq-tile"><b>' + waiting.length + '</b><span>Waiting now</span></div>' +
+      '<div class="bq-tile"><b>' + doctors.length + '</b><span>Doctors seeing patients</span></div>' +
+      '<div class="bq-tile"><b>' + ready + '</b><span>Reports ready to deliver</span></div>';
+    $('bqUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+
+    var ro = readOnly();
+    $('bqGrid').innerHTML = doctors.map(function (doc) {
+      var mine = rows.filter(function (a) { return a.doctor === doc; });
+      var serving = mine.filter(function (a) { return a.queue === 'consult'; })[0];
+      var wait = mine.filter(function (a) { return a.queue === 'waiting'; })
+        .sort(function (x, y) { return String(x.token).localeCompare(String(y.token), undefined, { numeric: true }); });
+      var next = mine.filter(function (a) { return a.queue === 'not-arrived'; })
+        .sort(function (x, y) { return (x.timeMins || 0) - (y.timeMins || 0); }).slice(0, 3);
+      var html = '<div class="bq-doc"><h3>' + esc(doc) + '</h3><div class="bq-dept">' + esc(mine[0].dept || '') + '</div>';
+      html += serving
+        ? '<div class="bq-now"><div class="bq-lab">Now seeing</div><div class="bq-who">' + esc(serving.patient) + '</div><div>Token <span class="bq-tok">' + esc(serving.token) + '</span> · ' + esc(serving.time) + '</div></div>'
+        : '<div class="bq-none">No patient with the doctor right now.</div>';
+      if (wait.length) {
+        html += wait.map(function (a, i) {
+          return '<div class="bq-wait"><span class="bq-pos">' + (i + 1) + '</span><span class="bq-tok">' + esc(a.token) + '</span><span>' + esc(a.patient) + '</span><span class="sp"></span><button class="bq-slip" type="button" data-slip="' + a.id + '">Token slip</button></div>';
+        }).join('');
+        html += '<div class="bq-next">Rough wait for the last in line: about ' + (wait.length * 10) + ' min</div>';
+      } else html += '<div class="bq-none">Nobody waiting.</div>';
+      if (next.length) html += '<div class="bq-next">Up next: ' + next.map(function (a) { return esc(a.patient) + ' (' + esc(a.time) + ')'; }).join(' · ') + '</div>';
+      html += '<button class="btn bq-call" type="button" data-call="' + (wait.length ? wait[0].id : '') + '"' + (wait.length && !ro ? '' : ' disabled') + '>Call next patient</button>';
+      if (ro && wait.length) html += '<div class="bq-next">Sign in as staff to call the next patient.</div>';
+      return html + '</div>';
+    }).join('') || '<div class="bq-none">No appointments today yet. The board fills as patients book.</div>';
+
+    sec.querySelectorAll('[data-call]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = Number(b.dataset.call);
+        if (id && typeof apptAction === 'function') { apptAction(id); setTimeout(renderBoard, 350); }
+      });
+    });
+    sec.querySelectorAll('[data-slip]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var a = (getState() || {}).appointments; if (!a) return;
+        var row = a.filter(function (x) { return x.id === Number(b.dataset.slip); })[0]; if (!row) return;
+        slip.innerHTML = '<div class="sl-hosp">' + esc(hospName()) + '</div>' +
+          '<div class="sl-row">Your token</div><div class="sl-tok">' + esc(row.token) + '</div>' +
+          '<div class="sl-row">' + esc(row.patient) + '</div>' +
+          '<div class="sl-row">' + esc(row.doctor) + ' · ' + esc(row.time) + '</div>' +
+          '<div class="sl-row">' + new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }) + '</div>' +
+          '<div class="sl-row">Please wait to be called. Keep this slip with you.</div>';
+        document.body.classList.add('pa-print-slip'); window.print();
+        setTimeout(function () { document.body.classList.remove('pa-print-slip'); }, 800);
+      });
+    });
+  }
+  setInterval(renderBoard, 3000);
+  setTimeout(renderBoard, 1200);
+
+  /* ---------- Auto-refresh (live mode): reuse the dashboard's own Refresh ---------- */
+  setInterval(function () {
+    if (document.hidden || !modeIs('clinic')) return;
+    var rb = $('liveRefreshBtn'); if (rb) rb.click();
+    setTimeout(renderBoard, 1600);
+  }, 45000);
+
+  /* ---------- Confirmation guard for one-tap Cancel / no-show ---------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (!t || t.dataset.paOk === '1' || t.id === 'stepUpCancelBtn' || t.hasAttribute('data-vitals-cancel')) return;
+    var txt = (t.textContent || '').trim().toLowerCase();
+    var destructive = /no-show|no show/.test(txt) || (/\bcancel\b/.test(txt) && t.closest('.row'));
+    if (!destructive) return;
+    var row = t.closest('.row');
+    var name = 'this patient';
+    if (row) { var rt = row.querySelector('.row-title'); if (rt) name = rt.textContent.trim().split('  ')[0]; }
+    e.stopPropagation(); e.preventDefault();
+    var verb = /no-show|no show/.test(txt) ? 'mark ' + name + ' as a no-show' : 'cancel the appointment for ' + name;
+    if (window.confirm('Are you sure you want to ' + verb + '? This cannot be undone from here.')) {
+      t.dataset.paOk = '1'; t.click(); delete t.dataset.paOk;
+    }
+  }, true);
+})();
+</script>
+
 </body>
 </html>
