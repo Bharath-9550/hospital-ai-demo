@@ -3447,25 +3447,29 @@
   .pa-hstep label { display:block; font-size:10.5px; color:#7d95a3; margin-top:6px; line-height:1.15; }
   .pa-hstep.done label { color:#0b5563; }
   .pa-hstep.now label { color:#102a38; font-weight:700; }
-  /* Exact frame home (Nov 26, 2026): the base home cards retire (kept in
-     the DOM, hidden) and the wrapper panel carries the frame layout:
-     header row, next appointment, visit progress, talk to book. */
-  #view-home { margin:10px 10px 14px; padding:18px 14px 20px; border-radius:28px; background:rgba(255,255,255,.34); border:1px solid rgba(255,255,255,.5); backdrop-filter:blur(16px) saturate(150%); -webkit-backdrop-filter:blur(16px) saturate(150%); }
-  #view-home > *:not(#paHomeTop) { display:none !important; }
-  .pa-next-main { display:flex; align-items:center; gap:13px; }
-  .pa-next-ava { width:47px; height:47px; flex:none; border-radius:50%; background:#dceef0; color:#0b5563; display:flex; align-items:center; justify-content:center; font-family:'Baloo 2','Segoe UI',sans-serif; font-size:16px; font-weight:800; }
-  .pa-next-who b { font-size:16.5px; color:#102a38; display:block; }
-  .pa-next-who span { font-size:13.5px; color:#5d7d85; line-height:1.45; display:block; margin-top:1px; }
-  .pa-next-empty { font-size:14px; color:#5d7d85; line-height:1.55; }
-  .pa-token { margin-left:auto; flex:none; background:#dceef0; border-radius:14px; padding:7px 13px 8px; }
-  .pa-token small { display:block; font-size:11px; font-weight:600; color:#5d7d85; }
-  .pa-token b { font-size:15px; color:#102a38; }
-  .pa-talk-card { display:flex; align-items:center; gap:13px; width:100%; text-align:left; background:rgba(255,255,255,.72); border:1px solid rgba(255,255,255,.65); border-radius:24px; box-shadow:0 14px 34px rgba(13,60,80,.10); padding:15px 19px; cursor:pointer; font-family:inherit; backdrop-filter:blur(14px) saturate(150%); -webkit-backdrop-filter:blur(14px) saturate(150%); }
-  .pa-talk-ic { width:47px; height:47px; flex:none; border-radius:50%; background:linear-gradient(135deg,#0e7c86,#0b5563); display:flex; align-items:center; justify-content:center; box-shadow:0 10px 22px rgba(14,124,134,.35); }
-  .pa-talk-ic svg { width:22px; height:22px; }
-  .pa-talk-card b { font-size:16px; color:#102a38; display:block; }
-  .pa-talk-card span { font-size:13.5px; color:#5d7d85; display:block; margin-top:1px; }
-  nav.tabbar button svg { width:23px; height:23px; }
+  /* Hospital layer (Nov 26, 2026): the hub between sign-in and the app,
+     in the preview's glass language. Shown after a fresh sign-in and
+     from the All hospitals pill inside the app. */
+  #paHub { position:fixed; inset:0; z-index:70; overflow-y:auto; background:linear-gradient(130deg,#dcf2ec 0%,#e6f0fb 52%,#f1eafd 100%); padding:26px 16px 40px; font-family:'Segoe UI',system-ui,sans-serif; }
+  #paHub[hidden] { display:none; }
+  .pa-hub-wrap { max-width:520px; margin:0 auto; position:relative; }
+  .pa-hub-wrap h2 { font-family:'Baloo 2','Segoe UI',sans-serif; font-size:27px; font-weight:800; color:#102a38; }
+  .pa-hub-sub { font-size:14.5px; color:#4c6372; margin:4px 0 16px; }
+  .pa-hub-search { display:flex; align-items:center; gap:9px; background:rgba(255,255,255,.75); border:1px solid rgba(255,255,255,.7); border-radius:999px; padding:12px 17px; box-shadow:0 10px 24px rgba(13,60,80,.08); }
+  .pa-hub-search svg { flex:none; }
+  .pa-hub-search input { border:none; background:none; outline:none; flex:1; font:inherit; font-size:15px; color:#102a38; min-width:0; }
+  .pa-hub-sec { font-size:12px; font-weight:800; letter-spacing:.09em; color:#5d7d85; margin:20px 2px 9px; }
+  .pa-hub-card { display:flex; align-items:center; gap:13px; width:100%; text-align:left; background:rgba(255,255,255,.72); border:1px solid rgba(255,255,255,.65); border-radius:22px; box-shadow:0 14px 34px rgba(13,60,80,.10); padding:15px 17px; margin-bottom:11px; cursor:pointer; font-family:inherit; backdrop-filter:blur(14px) saturate(150%); -webkit-backdrop-filter:blur(14px) saturate(150%); }
+  .pa-hub-tile { width:50px; height:50px; flex:none; border-radius:15px; display:flex; align-items:center; justify-content:center; overflow:hidden; color:#fff; font-family:'Baloo 2',sans-serif; font-size:20px; font-weight:800; background:#eef6f4; }
+  .pa-hub-tile img { width:100%; height:100%; object-fit:cover; }
+  .pa-hub-card b { font-size:16.5px; color:#102a38; display:block; }
+  .pa-hub-meta { font-size:13px; color:#5d7d85; display:block; margin-top:1px; }
+  .pa-hub-next { display:inline-block; margin-top:6px; font-size:12px; font-weight:700; color:#0b5563; background:rgba(14,124,134,.12); padding:4px 10px; border-radius:999px; }
+  .pa-hub-note { font-size:12.5px; color:#5d7d85; display:block; margin-top:5px; }
+  .pa-hub-chev { margin-left:auto; color:#8498a0; font-size:22px; flex:none; }
+  .pa-hub-loading { font-size:14px; color:#5d7d85; padding:12px 2px; }
+  .pa-hub-foot { margin-top:22px; text-align:center; }
+  .pa-hub-signout { border:none; background:none; color:#0b5563; font:inherit; font-size:13.5px; font-weight:700; cursor:pointer; text-decoration:underline; }
   .side h2 { font-family: 'Baloo 2','Segoe UI',system-ui,sans-serif; }
   @media (prefers-reduced-motion: reduce) { .view:not([hidden]) { animation: none; } .pa-glider { transition: none; } }
 </style>
@@ -3492,69 +3496,32 @@
   })();
 </script>
 <script>
-  /* Home top behaviour (Nov 26, 2026, frame edition): the home view is
-     the hub frame brought to life. Header row with a working hospital
-     switcher, the next appointment card, the visit progress card and
-     the talk to book card, fed by the public demo data and kept in
-     place across the app's re-renders. The base home cards stay in
-     the DOM (hidden by CSS) so nothing the app expects goes missing. */
+  /* Home top behaviour (Nov 26, 2026): keeps the header row and the
+     visit progress card at the top of the home view across the app's
+     re-renders, fed by the same public demo data as the chat tracker.
+     The All hospitals pill drives the app's own hospital select. */
   (function () {
     var DEMO = 'https://backend-rbvn.onrender.com/api/public/demo';
     var STEP_IDX = { BOOKED: 0, REMINDER_SENT: 0, REMINDER_CONFIRMED: 1, CHECKED_IN: 2, IN_CONSULTATION: 3, VISIT_DONE: 4, REPORT_READY: 4, REPORT_DELIVERED: 4, FEEDBACK_DONE: 4, CLOSED: 4 };
     var STEP_NAMES = ['Booked', 'Confirmed', 'Checked in', 'With doctor', 'Done'];
-    var trackData = null, nextData = null, lastFetch = 0, hospCache = null;
+    var lastData = null, lastFetch = 0, hospCache = null;
     function sess() { try { var t = localStorage.getItem('pa_token'); var p = JSON.parse(localStorage.getItem('pa_patient') || 'null'); return (t && p && p.phone) ? p : null; } catch (e) { return null; } }
     function digits(x) { return String(x || '').replace(/\D/g, '').slice(-10); }
     function esc(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
     function hid() { var sel = document.querySelector('#hospSel'); return (sel && sel.value) ? sel.value : 1; }
     function todayStr() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-    function clockOf(startsAt) {
-      var m = String(startsAt || '').slice(10).match(/(\d{1,2}):(\d{2})/);
-      if (!m) return '';
-      var h = parseInt(m[1], 10), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12; if (h === 0) h = 12;
-      return h + ':' + m[2] + ' ' + ap;
-    }
-    function dayLabel(startsAt) {
-      var dstr = String(startsAt || '').slice(0, 10), t = todayStr();
-      if (dstr === t) return 'Today';
-      var tm = new Date(); tm.setDate(tm.getDate() + 1);
-      var tmr = tm.getFullYear() + '-' + ('0' + (tm.getMonth() + 1)).slice(-2) + '-' + ('0' + tm.getDate()).slice(-2);
-      if (dstr === tmr) return 'Tomorrow';
-      var d = new Date(dstr + 'T12:00:00');
-      return isNaN(d) ? dstr : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
-    }
-    function initials(name) {
-      var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-      if (!parts.length) return '?';
-      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-      return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
-    }
     function syncName() {
       var sel = document.querySelector('#hospSel'); var nm = document.getElementById('paHospName');
       if (sel && nm && sel.selectedIndex >= 0) nm.textContent = sel.options[sel.selectedIndex].textContent.trim();
     }
-    function renderNext() {
-      var card = document.getElementById('paNextCard');
-      if (!card) return;
-      if (!nextData) {
-        card.innerHTML = '<h4>Next appointment</h4><p class="pa-next-empty">No upcoming appointment. Book one any time with the assistant below.</p>';
-        return;
-      }
-      var a = nextData, doc = a.doctor || {};
-      var meta = [];
-      if (doc.department) meta.push(esc(doc.department));
-      meta.push(dayLabel(a.startsAt) + ', ' + clockOf(a.startsAt));
-      var token = (a.tokenNumber != null && a.tokenNumber !== '') ? '<div class="pa-token"><small>Token</small><b>' + esc(a.tokenNumber) + '</b></div>' : '';
-      card.innerHTML = '<h4>Next appointment</h4><div class="pa-next-main"><div class="pa-next-ava">' + esc(initials(doc.name)) + '</div><div class="pa-next-who"><b>' + esc(doc.name || 'Doctor') + '</b><span>' + meta.join(' · ') + '</span></div>' + token + '</div>';
-    }
-    function renderTrack() {
+    function render() {
       var card = document.getElementById('paHomeTrack');
       if (!card) return;
-      if (!trackData) { card.style.display = 'none'; return; }
+      if (!lastData) { card.style.display = 'none'; return; }
       card.style.display = '';
-      var idx = trackData.idx, html = '<h4>Visit progress</h4><div class="pa-home-steps">';
+      var idx = lastData.idx, html = '<h4>Visit progress</h4><div class="pa-home-steps">';
       for (var i = 0; i < STEP_NAMES.length; i++) {
-        var cls = 'pa-hstep' + ((trackData.complete || i < idx) ? ' done' : (i === idx ? ' now' : ''));
+        var cls = 'pa-hstep' + ((lastData.complete || i < idx) ? ' done' : (i === idx ? ' now' : ''));
         html += '<div class="' + cls + '"><i></i><label>' + STEP_NAMES[i] + '</label></div>';
       }
       card.innerHTML = html + '</div>';
@@ -3585,28 +3552,21 @@
       var top = document.createElement('div'); top.id = 'paHomeTop';
       var head = document.createElement('div'); head.className = 'pa-home-head';
       var back = document.createElement('button'); back.type = 'button'; back.className = 'pa-home-back'; back.textContent = '‹ All hospitals';
-      back.addEventListener('click', function () { openMenu(head); });
+      back.addEventListener('click', function () { if (window.__paOpenHub) { window.__paOpenHub(); } else { openMenu(head); } });
       var nm = document.createElement('span'); nm.className = 'pa-home-name'; nm.id = 'paHospName'; nm.textContent = 'Your hospital';
       head.appendChild(back); head.appendChild(nm); top.appendChild(head);
-      var next = document.createElement('div'); next.className = 'pa-home-card'; next.id = 'paNextCard'; top.appendChild(next);
-      var card = document.createElement('div'); card.className = 'pa-home-card'; card.id = 'paHomeTrack'; card.style.display = 'none'; top.appendChild(card);
-      var talk = document.createElement('button'); talk.type = 'button'; talk.className = 'pa-talk-card'; talk.id = 'paTalkCard';
-      talk.innerHTML = '<span class="pa-talk-ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="2.8" width="6" height="11" rx="3" fill="#ffffff"/><path d="M5.6 11.4a6.4 6.4 0 0 0 12.8 0M12 17.8v3.1" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></svg></span><span><b>Talk to book</b><span>Speak or type, in your language</span></span>';
-      talk.addEventListener('click', function () {
-        var btns = document.querySelectorAll('nav.tabbar button');
-        for (var i = 0; i < btns.length; i++) { if (/chat/i.test(btns[i].textContent)) { btns[i].click(); return; } }
-      });
-      top.appendChild(talk);
+      var card = document.createElement('div'); card.className = 'pa-home-card'; card.id = 'paHomeTrack'; card.style.display = 'none';
+      top.appendChild(card);
       return top;
     }
     function ensure() {
       var v = document.getElementById('view-home');
       if (!v) return;
       if (!document.getElementById('paHomeTop')) v.insertBefore(build(), v.firstChild);
-      syncName(); renderNext(); renderTrack();
+      syncName(); render();
     }
     function refresh() {
-      var p = sess(); if (!p) { trackData = null; nextData = null; renderTrack(); renderNext(); return; }
+      var p = sess(); if (!p) { lastData = null; render(); return; }
       var now = Date.now(); if (now - lastFetch < 20000) return; lastFetch = now;
       var h = hid();
       Promise.all([
@@ -3614,29 +3574,23 @@
         fetch(DEMO + '/hospitals/' + h + '/appointments').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
       ]).then(function (res) {
         var mine = digits(p.phone);
-        var appts = (res[1] || []).filter(function (a) { return a.patient && digits(a.patient.phone) === mine; });
-        var upcoming = appts.filter(function (a) {
-          return String(a.startsAt).slice(0, 10) >= todayStr() && !/CANCEL|DONE|NO_SHOW|COMPLETED/i.test(String(a.status || ''));
-        });
-        upcoming.sort(function (a, b) { return String(a.startsAt) < String(b.startsAt) ? -1 : 1; });
-        nextData = upcoming[0] || null;
-        renderNext();
         var js = (res[0] || []).filter(function (j) { return j.patient && digits(j.patient.phone) === mine && j.step && j.step !== 'ENQUIRY'; });
         js.sort(function (a, b) { return String(b.updatedAt) < String(a.updatedAt) ? -1 : 1; });
         var j = js[0];
-        if (!j || STEP_IDX[j.step] == null) { trackData = null; renderTrack(); return; }
+        if (!j || STEP_IDX[j.step] == null) { lastData = null; render(); return; }
         var appt = j.appointment || null;
         if (!appt) {
-          var list = appts.slice().sort(function (a, b) { return String(a.startsAt) < String(b.startsAt) ? -1 : 1; });
+          var list = (res[1] || []).filter(function (a) { return a.patient && digits(a.patient.phone) === mine; });
+          list.sort(function (a, b) { return String(a.startsAt) < String(b.startsAt) ? -1 : 1; });
           for (var i = 0; i < list.length; i++) { if (String(list[i].startsAt).slice(0, 10) === todayStr()) { appt = list[i]; break; } }
           if (!appt && list.length) appt = list[list.length - 1];
         }
         var isToday = appt && String(appt.startsAt).slice(0, 10) === todayStr();
         var inProg = (j.step === 'CHECKED_IN' || j.step === 'IN_CONSULTATION');
-        if (!isToday && !inProg) { trackData = null; renderTrack(); return; }
+        if (!isToday && !inProg) { lastData = null; render(); return; }
         var idx = STEP_IDX[j.step];
-        trackData = { idx: idx, complete: idx === 4 };
-        renderTrack();
+        lastData = { idx: idx, complete: idx === 4 };
+        render();
       });
     }
     var v = document.getElementById('view-home');
@@ -3646,42 +3600,159 @@
   })();
 </script>
 <script>
-  /* Tab icons (Nov 26, 2026): the frame's bottom bar icons, drawn as
-     rounded SVGs that inherit the tab's colour (white inside the
-     active capsule, muted when idle). */
+  /* Hospital layer behaviour (Nov 26, 2026): the hub between sign-in
+     and the app. Opens after a fresh sign-in (the gate hides and a
+     fresh-login flag is set) and whenever the app asks via
+     window.__paOpenHub (the All hospitals pill). Your hospitals are
+     the ones where this phone already has a record, detected from the
+     same public demo data the trackers use; entering one drives the
+     app's own hospital select. */
   (function () {
-    var ICONS = {
-      home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.8 12 3.5l8 7.3"/><path d="M6.2 9.3V19.4A1.6 1.6 0 0 0 7.8 21h8.4a1.6 1.6 0 0 0 1.6-1.6V9.3"/><path d="M10 21v-5.2h4V21"/></svg>',
-      chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 3.8h10.4A2.8 2.8 0 0 1 20 6.6v6.6a2.8 2.8 0 0 1-2.8 2.8H12l-4.4 3.5c-.4.3-1 .1-1-.4V16A2.8 2.8 0 0 1 4 13.2V6.6A2.8 2.8 0 0 1 6.8 3.8Z"/><circle cx="8.6" cy="9.9" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="9.9" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.4" cy="9.9" r="1.15" fill="currentColor" stroke="none"/></svg>',
-      visits: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.8" width="16" height="14.2" rx="2.6"/><path d="M4 10.4h16M8.4 3.6v4M15.6 3.6v4"/><path d="M12 13.2v4M10 15.2h4"/></svg>',
-      reports: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4A1.5 1.5 0 0 1 8 2.5h5.5L19 8v11.5a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 6 19.5Z"/><path d="M13.5 2.5V8H19"/><path d="M9.2 12.6h5.6M9.2 16h5.6"/></svg>',
-      profile: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.7" fill="currentColor"/><path d="M4.9 19.7c.8-3.5 3.7-5.2 7.1-5.2s6.3 1.7 7.1 5.2c.1.6-.3 1-.9 1H5.8c-.6 0-1-.4-.9-1Z" fill="currentColor"/></svg>'
-    };
-    function keyFor(btn) {
-      var t = (btn.textContent || '').toLowerCase();
-      if (t.indexOf('home') > -1) return 'home';
-      if (t.indexOf('chat') > -1) return 'chat';
-      if (t.indexOf('visit') > -1) return 'visits';
-      if (t.indexOf('report') > -1) return 'reports';
-      if (t.indexOf('profile') > -1) return 'profile';
-      return null;
+    var DEMO = 'https://backend-rbvn.onrender.com/api/public/demo';
+    var GRADIENTS = ['linear-gradient(135deg,#f0a35e,#e07f3e)', 'linear-gradient(135deg,#5b8def,#3b6fd4)', 'linear-gradient(135deg,#7fb069,#588157)', 'linear-gradient(135deg,#a78bfa,#7c5cd6)'];
+    var hub = null, listEl = null, searchEl = null, directory = null, mine = {}, shown = false;
+    function sessPatient() { try { return JSON.parse(localStorage.getItem('pa_patient') || 'null'); } catch (e) { return null; } }
+    function digits(x) { return String(x || '').replace(/\D/g, '').slice(-10); }
+    function esc(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function todayStr() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+    function clockOf(s) { var m = String(s || '').slice(10).match(/(\d{1,2}):(\d{2})/); if (!m) return ''; var h = parseInt(m[1], 10), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12; if (h === 0) h = 12; return h + ':' + m[2] + ' ' + ap; }
+    function dayLabel(s) {
+      var dstr = String(s || '').slice(0, 10);
+      if (dstr === todayStr()) return 'Today';
+      var tm = new Date(); tm.setDate(tm.getDate() + 1);
+      var tmr = tm.getFullYear() + '-' + ('0' + (tm.getMonth() + 1)).slice(-2) + '-' + ('0' + tm.getDate()).slice(-2);
+      if (dstr === tmr) return 'Tomorrow';
+      var d = new Date(dstr + 'T12:00:00');
+      return isNaN(d) ? dstr : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
     }
-    function apply() {
-      var btns = document.querySelectorAll('nav.tabbar button');
-      for (var i = 0; i < btns.length; i++) {
-        var b = btns[i], k = keyFor(b);
-        if (!k || b.getAttribute('data-pa-icon') === k) continue;
-        var old = b.querySelector('svg');
-        if (!old) continue;
-        var tmp = document.createElement('span');
-        tmp.innerHTML = ICONS[k];
-        var fresh = tmp.firstChild;
-        old.replaceWith(fresh);
-        b.setAttribute('data-pa-icon', k);
+    function logoSrc() { var img = document.querySelector('header.appbar img'); return (img && img.src && img.src.indexOf('data:') === 0) ? img.src : null; }
+    function build() {
+      if (hub) return;
+      hub = document.createElement('section');
+      hub.id = 'paHub';
+      hub.hidden = true;
+      hub.innerHTML = '<div class="pa-hub-wrap"><h2 id="paHubGreet">Namaste</h2><p class="pa-hub-sub">Where are you visiting today?</p>' +
+        '<div class="pa-hub-search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#5d7d85" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="paHubSearch" type="search" placeholder="Search hospitals or cities" autocomplete="off"></div>' +
+        '<div id="paHubList"><p class="pa-hub-loading">Loading hospitals…</p></div>' +
+        '<div class="pa-hub-foot"><button type="button" class="pa-hub-signout" id="paHubOut">Not you? Sign out</button></div></div>';
+      document.body.appendChild(hub);
+      listEl = hub.querySelector('#paHubList');
+      searchEl = hub.querySelector('#paHubSearch');
+      searchEl.addEventListener('input', renderList);
+      listEl.addEventListener('click', function (ev) {
+        var c = ev.target.closest('[data-hid]');
+        if (c) enter(c.getAttribute('data-hid'));
+      });
+      hub.querySelector('#paHubOut').addEventListener('click', signOut);
+    }
+    function greet() {
+      var p = sessPatient();
+      var el = document.getElementById('paHubGreet');
+      if (el) el.textContent = 'Namaste, ' + (p && p.name ? String(p.name).trim().split(/\s+/)[0] : 'there');
+    }
+    function cardHtml(h) {
+      var info = mine[h.id];
+      var logo = (String(h.id) === '1') ? logoSrc() : null;
+      var tile = logo ? '<span class="pa-hub-tile"><img src="' + logo + '" alt=""></span>'
+        : '<span class="pa-hub-tile" style="background:' + GRADIENTS[(Number(h.id) || 0) % GRADIENTS.length] + '">' + esc(String(h.name || '?').trim().charAt(0).toUpperCase()) + '</span>';
+      var next = '';
+      if (info && info.next) {
+        var doc = info.next.doctor || {};
+        next = '<span class="pa-hub-next">' + esc(dayLabel(info.next.startsAt)) + ' ' + esc(clockOf(info.next.startsAt)) + (doc.name ? ' · ' + esc(doc.name) : '') + '</span>';
       }
+      var note = (info && !info.has) ? '<span class="pa-hub-note">New here: booking will create your record at this clinic.</span>' : '';
+      return '<button type="button" class="pa-hub-card" data-hid="' + h.id + '">' + tile + '<span><b>' + esc(h.name) + '</b><span class="pa-hub-meta">' + esc(h.city || '') + '</span>' + next + note + '</span><span class="pa-hub-chev">›</span></button>';
     }
-    setInterval(apply, 2000);
-    setTimeout(apply, 700); setTimeout(apply, 1800);
+    function renderList() {
+      if (!listEl) return;
+      if (!directory) { listEl.innerHTML = '<p class="pa-hub-loading">Loading hospitals…</p>'; return; }
+      var q = (searchEl && searchEl.value ? searchEl.value : '').toLowerCase();
+      var list = directory.filter(function (h) { return !q || (String(h.name) + ' ' + String(h.city || '')).toLowerCase().indexOf(q) > -1; });
+      var yours = list.filter(function (h) { return mine[h.id] && mine[h.id].has; });
+      var rest = list.filter(function (h) { return !(mine[h.id] && mine[h.id].has); });
+      var html = '';
+      if (yours.length) html += '<div class="pa-hub-sec">YOUR HOSPITALS</div>' + yours.map(cardHtml).join('');
+      if (rest.length) html += '<div class="pa-hub-sec">' + (yours.length ? 'MORE HOSPITALS' : 'ALL HOSPITALS') + '</div>' + rest.map(cardHtml).join('');
+      if (!list.length) html = '<p class="pa-hub-loading">No hospitals match your search.</p>';
+      listEl.innerHTML = html;
+    }
+    function detectMine(h, p) {
+      var me = digits(p.phone);
+      Promise.all([
+        fetch(DEMO + '/hospitals/' + h.id + '/journeys').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
+        fetch(DEMO + '/hospitals/' + h.id + '/appointments').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
+      ]).then(function (res) {
+        var hasJ = (res[0] || []).some(function (j) { return j.patient && digits(j.patient.phone) === me && j.step && j.step !== 'ENQUIRY'; });
+        var appts = (res[1] || []).filter(function (a) { return a.patient && digits(a.patient.phone) === me; });
+        var upcoming = appts.filter(function (a) { return String(a.startsAt).slice(0, 10) >= todayStr() && !/CANCEL|DONE|NO_SHOW|COMPLETED/i.test(String(a.status || '')); });
+        upcoming.sort(function (a, b) { return String(a.startsAt) < String(b.startsAt) ? -1 : 1; });
+        mine[h.id] = { has: hasJ || appts.length > 0, next: upcoming[0] || null };
+        if (shown) renderList();
+      });
+    }
+    function loadDirectory() {
+      fetch(DEMO + '/hospitals').then(function (r) { return r.ok ? r.json() : []; }).then(function (list) {
+        directory = list || [];
+        renderList();
+        var p = sessPatient();
+        if (p) directory.forEach(function (h) { detectMine(h, p); });
+      }).catch(function () {
+        directory = [];
+        if (listEl) listEl.innerHTML = '<p class="pa-hub-loading">Could not load hospitals. Check your connection, then close and reopen this screen.</p>';
+      });
+    }
+    function setHospital(id, tries) {
+      var sel = document.querySelector('#hospSel');
+      if (sel) {
+        sel.value = String(id);
+        if (sel.value === String(id)) { sel.dispatchEvent(new Event('change', { bubbles: true })); return; }
+      }
+      if ((tries || 0) < 4) setTimeout(function () { setHospital(id, (tries || 0) + 1); }, 700);
+    }
+    function enter(id) {
+      closeHub();
+      setHospital(id, 0);
+    }
+    function signOut() {
+      closeHub();
+      var panel = document.getElementById('paProfilePanel');
+      var btn = null;
+      if (panel) { var bs = panel.querySelectorAll('button'); for (var i = 0; i < bs.length; i++) { if (/sign out/i.test(bs[i].textContent)) { btn = bs[i]; break; } } }
+      if (btn) { btn.click(); return; }
+      try { localStorage.removeItem('pa_token'); localStorage.removeItem('pa_patient'); } catch (e) {}
+      location.reload();
+    }
+    function openHub() {
+      build();
+      shown = true;
+      greet();
+      hub.hidden = false;
+      document.body.style.overflow = 'hidden';
+      directory = null; mine = {};
+      renderList();
+      loadDirectory();
+    }
+    function closeHub() {
+      shown = false;
+      if (hub) hub.hidden = true;
+      document.body.style.overflow = '';
+    }
+    window.__paOpenHub = openHub;
+    window.__paCloseHub = closeHub;
+    document.addEventListener('click', function (ev) {
+      if (ev.target.closest('#paVerify, #paSend')) { try { sessionStorage.setItem('pa_fresh_login', '1'); } catch (e) {} }
+    }, true);
+    setInterval(function () {
+      var fresh = false;
+      try { fresh = !!sessionStorage.getItem('pa_fresh_login'); } catch (e) {}
+      if (!fresh || shown) return;
+      var gate = document.getElementById('paLogin');
+      if (!gate || !sessPatient()) return;
+      if (getComputedStyle(gate).display === 'none') {
+        try { sessionStorage.removeItem('pa_fresh_login'); } catch (e) {}
+        openHub();
+      }
+    }, 700);
   })();
 </script>
 <style>
