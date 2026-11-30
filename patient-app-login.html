@@ -4836,5 +4836,339 @@
 </script>
 
 
+<style>
+/* Inbox + push (Nov 29, 2026): the Messages view, its tab badge, the
+   thread, and the notification ask card. Rides the batch palette in
+   both colour schemes. */
+nav.tabbar { grid-template-columns: repeat(6, 1fr); }
+#paNavMessages { position: relative; }
+.pa-badge { position: absolute; top: 2px; right: calc(50% - 19px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #d92d20; color: #fff; font-size: 10px; font-weight: 800; line-height: 17px; text-align: center; box-shadow: 0 3px 8px rgba(217,45,32,.4); }
+.pa-badge[hidden] { display: none; }
+#view-messages .pa-msg-head { margin: 2px 2px 12px; }
+#view-messages .pa-msg-head h2 { font-size: 22px; }
+#view-messages .pa-msg-head p { color: var(--ink-2); font-size: 13px; margin-top: 2px; }
+.pa-thread { display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
+.pa-sys { align-self: center; width: 100%; background: var(--glass); border: 1px solid var(--glass-brd); border-radius: 16px; padding: 12px 14px; backdrop-filter: blur(14px) saturate(150%); -webkit-backdrop-filter: blur(14px) saturate(150%); }
+.pa-sys .pa-sys-top { display: flex; align-items: center; gap: 8px; }
+.pa-sys .pa-kind-ic { width: 26px; height: 26px; border-radius: 9px; background: rgba(14,124,134,.13); color: #0b5563; display: flex; align-items: center; justify-content: center; flex: none; }
+.pa-sys b { font-size: 14px; }
+.pa-sys p { font-size: 13.5px; color: var(--ink-2); line-height: 1.5; margin-top: 5px; }
+.pa-msg-time { font-size: 11px; color: var(--ink-2); opacity: .75; margin-top: 6px; }
+.pa-brow { display: flex; flex-direction: column; max-width: 86%; }
+.pa-brow.clinic { align-self: flex-start; align-items: flex-start; }
+.pa-brow.mine { align-self: flex-end; align-items: flex-end; }
+.pa-bubble { border-radius: 18px; padding: 10px 13px; font-size: 14.5px; line-height: 1.5; }
+.pa-brow.clinic .pa-bubble { background: var(--glass-strong); border: 1px solid var(--glass-brd); border-bottom-left-radius: 6px; }
+.pa-brow.mine .pa-bubble { background: linear-gradient(135deg, #0e7c86, #0b5563); color: #fff; border-bottom-right-radius: 6px; }
+.pa-brow .pa-msg-time { margin-top: 3px; }
+.pa-blabel { font-size: 11px; font-weight: 700; color: var(--ink-2); margin: 0 0 3px 4px; }
+.pa-composer { display: flex; gap: 8px; margin-top: 12px; }
+.pa-composer input { flex: 1; border: 1.5px solid var(--glass-brd); background: var(--glass); border-radius: 999px; padding: 12px 16px; font-size: 14.5px; color: var(--ink); font-family: inherit; }
+.pa-composer input:focus { outline: none; border-color: #0e7c86; }
+.pa-composer button { flex: none; border: none; border-radius: 999px; padding: 12px 20px; background: linear-gradient(135deg, #0e7c86, #0b5563); color: #fff; font-weight: 800; font-size: 14px; cursor: pointer; font-family: inherit; }
+.pa-push-ask { background: var(--glass); border: 1px solid var(--glass-brd); border-radius: 18px; padding: 14px 15px; margin-bottom: 14px; backdrop-filter: blur(14px) saturate(150%); -webkit-backdrop-filter: blur(14px) saturate(150%); }
+.pa-push-ask b { font-size: 14.5px; display: block; }
+.pa-push-ask p { font-size: 13px; color: var(--ink-2); line-height: 1.5; margin-top: 3px; }
+.pa-push-ask .pa-push-btns { display: flex; gap: 8px; margin-top: 11px; }
+.pa-push-ask .pa-push-btns button { flex: 1; border-radius: 999px; padding: 10px; font-size: 13.5px; font-weight: 800; cursor: pointer; font-family: inherit; }
+.pa-push-yes { background: linear-gradient(135deg, #0e7c86, #0b5563); color: #fff; border: none; }
+.pa-push-no { background: transparent; color: var(--ink); border: 1.5px solid var(--glass-brd); }
+html[data-eff="dark"] .pa-sys .pa-kind-ic { background: rgba(45,212,191,.15); color: #2dd4bf; }
+html[data-eff="dark"] .pa-brow.clinic .pa-bubble { background: rgba(255,255,255,.07); }
+
+</style>
+<script>
+/* Inbox + push (Nov 29, 2026): the Messages view and the Web Push
+   doorbell. The view is a real .view section, but the base showView
+   only knows its four views, so this script manages the section's own
+   hidden state: the base handler hides all four base views when the
+   Messages tab is tapped (it toggles by data-view), we unhide ours;
+   when any base view reappears, we hide ours again. */
+(function () {
+  var API = 'https://backend-rbvn.onrender.com';
+  var AUTH = API + '/api/public/demo/auth';
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function token() { return localStorage.getItem('pa_token') || ''; }
+  function xhr(method, path, body, cb) {
+    try {
+      var x = new XMLHttpRequest();
+      x.open(method, AUTH + path, true);
+      x.setRequestHeader('Authorization', 'Bearer ' + token());
+      if (body) x.setRequestHeader('Content-Type', 'application/json');
+      x.onload = function () {
+        var data = null;
+        try { data = JSON.parse(x.responseText); } catch (e) { }
+        cb(x.status, data);
+      };
+      x.onerror = function () { cb(0, null); };
+      x.send(body ? JSON.stringify(body) : null);
+    } catch (e) { cb(0, null); }
+  }
+  function fmtTime(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var today = new Date();
+    var sameDay = d.toDateString() === today.toDateString();
+    var time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return sameDay ? 'Today, ' + time
+      : d.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ', ' + time;
+  }
+  function clinicName() {
+    var el = document.querySelector('#paHomeTop .pa-hub-name, #paHomeTop b');
+    return el && el.textContent.trim() ? el.textContent.trim() : 'Your clinic';
+  }
+
+  /* ---------- build the tab and the view ---------- */
+  var tabbar = document.querySelector('nav.tabbar');
+  if (tabbar && !$('paNavMessages')) {
+    var nb = document.createElement('button');
+    nb.type = 'button';
+    nb.id = 'paNavMessages';
+    nb.setAttribute('data-act', 'tab');
+    nb.setAttribute('data-view', 'messages');
+    nb.setAttribute('aria-label', 'Messages');
+    nb.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>Messages<span class="pa-badge" id="paMsgBadge" hidden>0</span>';
+    var profile = $('paNavProfile');
+    if (profile) tabbar.insertBefore(nb, profile); else tabbar.appendChild(nb);
+  }
+
+  var main = document.querySelector('main.views') || ($('view-reports') && $('view-reports').parentNode);
+  if (main && !$('view-messages')) {
+    var sec = document.createElement('section');
+    sec.className = 'view';
+    sec.id = 'view-messages';
+    sec.setAttribute('aria-label', 'Messages');
+    sec.hidden = true;
+    sec.innerHTML =
+      '<div class="pa-msg-head"><h2>Messages</h2>' +
+      '<p>Everything from your clinic, in one place. Nothing here is ever deleted.</p></div>' +
+      '<div id="paPushAsk"></div>' +
+      '<div class="pa-thread" id="paThread"></div>' +
+      '<div class="pa-composer"><input id="paReplyText" type="text" placeholder="Message the clinic" autocomplete="off" />' +
+      '<button type="button" id="paReplySend">Send</button></div>';
+    main.appendChild(sec);
+  }
+
+  var view = $('view-messages');
+  if (!view) return;
+
+  /* ---------- view open and close sync ---------- */
+  function openMessages() {
+    view.hidden = false;
+    loadThread();
+    maybeShowPushAsk($('paPushAsk'));
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('#paNavMessages') : null;
+    if (t) setTimeout(openMessages, 30);
+  }, false);
+  ['view-home', 'view-chat', 'view-visits', 'view-reports'].forEach(function (id) {
+    var el = $(id);
+    if (!el) return;
+    new MutationObserver(function () {
+      if (!el.hidden && !view.hidden) view.hidden = true;
+    }).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+  });
+
+  /* ---------- thread ---------- */
+  var KIND_ICON = {
+    BOOKING: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+    REMINDER: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    RESCHEDULED: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    CANCELLED: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+    REPORT: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+    VISIT: '<path d="M19.5 12.6 12 20l-7.5-7.4A5 5 0 1 1 12 6.2a5 5 0 1 1 7.5 6.4z"/>',
+    ANNOUNCEMENT: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+    MESSAGE: '<path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3c-1.4 0-2.8-.32-4-.93L3 20l1.2-5.3A8.3 8.3 0 0 1 21 11.5z"/>'
+  };
+  function iconFor(kind) {
+    return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+      + (KIND_ICON[kind] || KIND_ICON.MESSAGE) + '</svg>';
+  }
+  function renderThread(messages) {
+    var box = $('paThread');
+    if (!box) return;
+    if (!messages || !messages.length) {
+      box.innerHTML = '<div class="empty"><b>No messages yet</b><p>Booking confirmations, reminders and messages from the clinic will appear here.</p></div>';
+      return;
+    }
+    var html = '';
+    messages.forEach(function (m) {
+      if (m.direction === 'SYSTEM' || m.kind === 'ANNOUNCEMENT') {
+        html += '<div class="pa-sys"><div class="pa-sys-top"><span class="pa-kind-ic">' + iconFor(m.kind) + '</span><b>'
+          + esc(m.title || 'Message') + '</b></div><p>' + esc(m.body) + '</p><div class="pa-msg-time">'
+          + esc(fmtTime(m.createdAt)) + '</div></div>';
+      } else if (m.direction === 'CLINIC') {
+        html += '<div class="pa-brow clinic"><span class="pa-blabel">' + esc(clinicName()) + '</span><div class="pa-bubble">'
+          + esc(m.body) + '</div><div class="pa-msg-time">' + esc(fmtTime(m.createdAt)) + '</div></div>';
+      } else {
+        html += '<div class="pa-brow mine"><div class="pa-bubble">' + esc(m.body)
+          + '</div><div class="pa-msg-time">' + esc(fmtTime(m.createdAt)) + '</div></div>';
+      }
+    });
+    box.innerHTML = html;
+  }
+  function loadThread() {
+    if (!token()) return;
+    xhr('GET', '/inbox', null, function (status, data) {
+      if (status !== 200 || !data) return;
+      renderThread(data.messages || []);
+      setBadge(0);
+      xhr('POST', '/inbox/read', {}, function () { });
+    });
+  }
+  function setBadge(n) {
+    var b = $('paMsgBadge');
+    if (!b) return;
+    b.textContent = n > 99 ? '99+' : String(n);
+    b.hidden = !n;
+  }
+  function refreshBadge() {
+    if (!token()) { setBadge(0); return; }
+    xhr('GET', '/inbox/unread', null, function (status, data) {
+      if (status === 200 && data) setBadge(data.unread || 0);
+    });
+  }
+  var sendBtn = $('paReplySend'), replyText = $('paReplyText');
+  function sendReply() {
+    if (!replyText) return;
+    var body = replyText.value.trim();
+    if (!body) return;
+    replyText.value = '';
+    xhr('POST', '/inbox/reply', { body: body }, function (status) {
+      if (status === 200) loadThread();
+      else { replyText.value = body; }
+    });
+  }
+  if (sendBtn) sendBtn.addEventListener('click', sendReply);
+  if (replyText) replyText.addEventListener('keydown', function (e) { if (e.key === 'Enter') sendReply(); });
+
+  /* ---------- push: register quietly, ask in context ---------- */
+  if ('serviceWorker' in navigator) {
+    try { navigator.serviceWorker.register('sw.js').catch(function () { }); } catch (e) { }
+  }
+  var vapid = null;
+  function fetchVapid(cb) {
+    if (vapid) { cb(vapid); return; }
+    xhr('GET', '/push/vapid-public-key', null, function (status, data) {
+      vapid = (status === 200 && data) ? data : { enabled: false };
+      cb(vapid);
+    });
+  }
+  function b64ToBytes(s) {
+    var pad = '='.repeat((4 - (s.length % 4)) % 4);
+    var raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    var out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  function bytesToB64(buf) {
+    var bytes = new Uint8Array(buf), s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function isIos() { return /iphone|ipad|ipod/i.test(navigator.userAgent || ''); }
+  function isStandalone() {
+    return navigator.standalone === true
+      || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  }
+  function subscribePush(key) {
+    navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (existing) {
+        if (existing) return existing;
+        return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
+      });
+    }).then(function (sub) {
+      var json = sub.toJSON();
+      xhr('POST', '/push/subscribe', {
+        endpoint: json.endpoint,
+        p256dh: json.keys && json.keys.p256dh,
+        auth: json.keys && json.keys.auth,
+        userAgent: navigator.userAgent || ''
+      }, function () { });
+    }).catch(function () { });
+  }
+  var askShown = false;
+  function maybeShowPushAsk(container) {
+    if (!container || askShown || !token()) return;
+    if (!('Notification' in window) || !('PushManager' in window)) return;
+    if (localStorage.getItem('pa_push_asked')) return;
+    fetchVapid(function (v) {
+      if (!v.enabled || !v.key) return;
+      if (Notification.permission !== 'default') return;
+      askShown = true;
+      if (isIos() && !isStandalone()) {
+        container.innerHTML = '<div class="pa-push-ask"><b>Notifications on iPhone</b>'
+          + '<p>Apple only allows them when this app is on your Home Screen. Tap Share, then Add to Home Screen, and open the app from there. Your messages are always here in Messages either way.</p>'
+          + '<div class="pa-push-btns"><button type="button" class="pa-push-no" id="paPushOk">Got it</button></div></div>';
+        var ok = $('paPushOk');
+        if (ok) ok.addEventListener('click', function () {
+          localStorage.setItem('pa_push_asked', '1');
+          container.innerHTML = '';
+        });
+        return;
+      }
+      container.innerHTML = '<div class="pa-push-ask"><b>Get notified about clinic messages?</b>'
+        + '<p>We will send a short notification to this phone when the clinic messages you. It never shows medical details.</p>'
+        + '<div class="pa-push-btns"><button type="button" class="pa-push-yes" id="paPushYes">Turn on</button>'
+        + '<button type="button" class="pa-push-no" id="paPushNo">Not now</button></div></div>';
+      var yes = $('paPushYes'), no = $('paPushNo');
+      if (no) no.addEventListener('click', function () {
+        localStorage.setItem('pa_push_asked', '1');
+        container.innerHTML = '';
+      });
+      if (yes) yes.addEventListener('click', function () {
+        container.innerHTML = '';
+        Notification.requestPermission().then(function (perm) {
+          localStorage.setItem('pa_push_asked', '1');
+          if (perm === 'granted') subscribePush(v.key);
+        }).catch(function () { localStorage.setItem('pa_push_asked', '1'); });
+      });
+    });
+  }
+  /* After a booking (the win), offer the doorbell once, on Home. The
+     pop-up law: ask after the win, one line of explanation first, the
+     system prompt only after a yes on ours, and a no sleeps for good. */
+  var chatMsgs = $('chatMsgs');
+  if (chatMsgs) {
+    new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        for (var j = 0; j < muts[i].addedNodes.length; j++) {
+          var n = muts[i].addedNodes[j];
+          if (n.nodeType === 1 && /booked|confirmed/i.test(n.textContent || '')) {
+            var home = $('view-home');
+            if (home && !$('paPushHome')) {
+              var holder = document.createElement('div');
+              holder.id = 'paPushHome';
+              home.insertBefore(holder, home.children[1] || null);
+              maybeShowPushAsk(holder);
+            }
+          }
+        }
+      }
+    }).observe(chatMsgs, { childList: true });
+  }
+
+  refreshBadge();
+  setInterval(refreshBadge, 45000);
+  /* Signing in happens after this script loads, so watch for the
+     session appearing and refresh the badge the moment it does. */
+  var lastToken = '';
+  setInterval(function () {
+    var t = token();
+    if (t && t !== lastToken) { lastToken = t; refreshBadge(); }
+    if (!t) lastToken = '';
+  }, 3000);
+})();
+
+</script>
+
 </body>
 </html>

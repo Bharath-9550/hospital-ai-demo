@@ -4211,5 +4211,227 @@
 })();
 </script>
 
+<style>
+/* Inbox page (Nov 29, 2026): thread list, conversation, compose, and
+   the announcements tool. Uses the dashboard's own palette. */
+.ib-layout { display: grid; grid-template-columns: 320px 1fr; gap: 18px; align-items: start; }
+@media (max-width: 900px) { .ib-layout { grid-template-columns: 1fr; } }
+.ib-trow { display: block; width: 100%; text-align: left; background: none; border: none; border-bottom: 1px solid var(--line, #e6eeeb); padding: 12px 10px; cursor: pointer; font-family: inherit; }
+.ib-trow:hover { background: rgba(14,124,134,.05); }
+.ib-trow.on { background: rgba(14,124,134,.09); }
+.ib-trow .ib-tname { font-weight: 700; font-size: 14.5px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+.ib-trow .ib-tsnip { display: block; font-size: 12.5px; color: var(--ink-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ib-trow .ib-ttime { display: block; font-size: 11px; color: var(--ink-2); margin-top: 2px; }
+.ib-unread { background: #d92d20; color: #fff; font-size: 10.5px; font-weight: 800; min-width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 999px; padding: 0 5px; }
+.ib-msgs { display: flex; flex-direction: column; gap: 9px; max-height: 430px; overflow-y: auto; padding: 6px 2px; }
+.ib-sys { align-self: center; width: 100%; background: rgba(14,124,134,.06); border: 1px solid rgba(14,124,134,.14); border-radius: 13px; padding: 9px 12px; }
+.ib-sys b { font-size: 13px; }
+.ib-sys p { font-size: 13px; color: var(--ink-2); margin: 3px 0 0; line-height: 1.5; }
+.ib-brow { display: flex; flex-direction: column; max-width: 78%; }
+.ib-brow.patient { align-self: flex-start; align-items: flex-start; }
+.ib-brow.clinic { align-self: flex-end; align-items: flex-end; }
+.ib-bubble { border-radius: 15px; padding: 9px 12px; font-size: 14px; line-height: 1.5; }
+.ib-brow.patient .ib-bubble { background: #eef4f2; color: var(--ink); border-bottom-left-radius: 5px; }
+.ib-brow.clinic .ib-bubble { background: linear-gradient(135deg, #0e7c86, #0b5563); color: #fff; border-bottom-right-radius: 5px; }
+.ib-mtime { font-size: 10.5px; color: var(--ink-2); margin-top: 3px; }
+.ib-compose { display: flex; gap: 8px; margin-top: 12px; }
+.ib-compose input { flex: 1; border: 1.5px solid var(--line, #d8e4e0); border-radius: 999px; padding: 11px 15px; font-size: 14px; font-family: inherit; background: transparent; color: var(--ink); }
+.ib-compose input:focus { outline: none; border-color: #0e7c86; }
+.ib-ann textarea { width: 100%; border: 1.5px solid var(--line, #d8e4e0); border-radius: 13px; padding: 11px 13px; font-size: 14px; font-family: inherit; min-height: 64px; resize: vertical; background: transparent; color: var(--ink); }
+.ib-ann textarea:focus { outline: none; border-color: #0e7c86; }
+.ib-ann select { border: 1.5px solid var(--line, #d8e4e0); border-radius: 10px; padding: 9px 10px; font-size: 13.5px; font-family: inherit; background: transparent; color: var(--ink); }
+.ib-note { font-size: 13px; color: var(--ink-2); background: rgba(217,119,6,.09); border: 1px solid rgba(217,119,6,.25); border-radius: 12px; padding: 10px 13px; line-height: 1.5; }
+
+</style>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function staffMode() { try { return typeof isStaffMode === 'function' && isStaffMode(); } catch (e) { return false; } }
+  function api(method, path, body) {
+    var opts = { method: method, headers: { 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    return authJson(privBase() + path, opts, 60000);
+  }
+  function fmtTime(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return d.toDateString() === new Date().toDateString()
+      ? 'Today, ' + time
+      : d.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ', ' + time;
+  }
+
+  /* ---------- Nav item + page ---------- */
+  var navBtn = document.createElement('button');
+  navBtn.className = 'nav-item'; navBtn.type = 'button'; navBtn.dataset.page = 'inbox';
+  navBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg><span>Inbox</span><span class="ib-unread" id="ibNavBadge" style="display:none; margin-left:auto"></span>';
+  var patNav = document.querySelector('.nav-item[data-page="patients"]');
+  if (patNav && patNav.parentNode) patNav.parentNode.insertBefore(navBtn, patNav.nextSibling);
+  else document.body.appendChild(navBtn);
+
+  var sec = document.createElement('section');
+  sec.className = 'page'; sec.id = 'page-inbox';
+  sec.innerHTML =
+    '<div class="sec-head"><h2>Patient inbox</h2><p>Every message between the clinic and its patients: confirmations, reminders, announcements and replies, in one place.</p></div>' +
+    '<div id="ibModeNote"></div>' +
+    '<div class="card ib-ann" style="margin-bottom:18px"><h3 style="padding:2px 0 4px">Announce to patients</h3>' +
+    '<p class="card-sub" style="margin:0 0 10px">One message to every patient, or to one doctor\'s patients (for example, when that doctor is running late). It lands in their in app inbox and rings their phone if they turned notifications on.</p>' +
+    '<textarea id="ibAnnText" placeholder="Write the announcement"></textarea>' +
+    '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center">' +
+    '<select id="ibAnnAudience"><option value="all">All patients</option><option value="doctor">One doctor\'s patients</option></select>' +
+    '<select id="ibAnnDoctor" style="display:none"></select>' +
+    '<button class="btn small" id="ibAnnSend" type="button">Send announcement</button>' +
+    '<span id="ibAnnResult" style="font-size:13px; color:var(--ink-2)"></span></div></div>' +
+    '<div class="ib-layout">' +
+    '<div class="card" style="padding:6px"><div id="ibThreads"><p style="padding:14px; color:var(--ink-2); font-size:13.5px">No conversations yet.</p></div></div>' +
+    '<div class="card"><h3 style="padding:2px 0 2px" id="ibThreadHead">No conversation open</h3>' +
+    '<p class="card-sub" style="margin:0 0 8px" id="ibThreadSub">Pick a patient on the left to read and reply.</p>' +
+    '<div class="ib-msgs" id="ibMessages"></div>' +
+    '<div class="ib-compose"><input id="ibComposeText" type="text" placeholder="Write a message to the patient" autocomplete="off" />' +
+    '<button class="btn small" id="ibComposeSend" type="button">Send</button></div></div>' +
+    '</div>';
+  var patPage = $('page-patients');
+  if (patPage && patPage.parentNode) patPage.parentNode.insertBefore(sec, patPage);
+  else document.querySelector('main').appendChild(sec);
+  try { if (typeof PAGE_META !== 'undefined') PAGE_META.inbox = { h1: 'Inbox', sub: 'Messages between the clinic and its patients.' }; } catch (e) {}
+
+  navBtn.addEventListener('click', function () {
+    if (typeof showPage === 'function') showPage('inbox');
+    refreshInbox();
+  });
+
+  /* ---------- Threads ---------- */
+  var currentPatient = null;
+  var currentName = '';
+
+  function paintModeNote() {
+    var note = $('ibModeNote');
+    if (!staffMode()) {
+      note.innerHTML = '<div class="ib-note" style="margin-bottom:14px">The inbox works in clinic mode. Sign in as a staff member to read patient messages, reply, and send announcements. Nothing here sends from the presenter view.</div>';
+      $('ibAnnSend').disabled = true;
+      $('ibComposeSend').disabled = true;
+    } else {
+      note.innerHTML = '';
+      $('ibAnnSend').disabled = false;
+      $('ibComposeSend').disabled = false;
+    }
+  }
+
+  function loadThreads() {
+    if (!staffMode()) return;
+    api('GET', '/inbox/threads').then(function (list) {
+      var box = $('ibThreads');
+      var badge = $('ibNavBadge');
+      var totalUnread = 0;
+      if (!list || !list.length) {
+        box.innerHTML = '<p style="padding:14px; color:var(--ink-2); font-size:13.5px">No conversations yet. When a patient books or writes, their thread appears here.</p>';
+        badge.style.display = 'none';
+        return;
+      }
+      box.innerHTML = list.map(function (t) {
+        totalUnread += t.unread || 0;
+        return '<button type="button" class="ib-trow' + (currentPatient === t.patientId ? ' on' : '') + '" data-ib-patient="' + t.patientId + '">' +
+          '<span class="ib-tname">' + esc(t.patientName || 'Patient') +
+          (t.unread ? '<span class="ib-unread">' + t.unread + '</span>' : '') + '</span>' +
+          '<span class="ib-tsnip">' + esc(t.lastBody || '') + '</span>' +
+          '<span class="ib-ttime">' + esc(fmtTime(t.lastAt)) + '</span></button>';
+      }).join('');
+      badge.textContent = totalUnread;
+      badge.style.display = totalUnread ? '' : 'none';
+      box.querySelectorAll('[data-ib-patient]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var t = list.find(function (x) { return String(x.patientId) === b.dataset.ibPatient; });
+          openThread(Number(b.dataset.ibPatient), t ? t.patientName : 'Patient', t ? t.patientPhone : '');
+        });
+      });
+    }).catch(function () { });
+  }
+
+  function renderMessages(list) {
+    var box = $('ibMessages');
+    if (!list || !list.length) {
+      box.innerHTML = '<p style="color:var(--ink-2); font-size:13.5px; padding:8px 2px">No messages in this thread yet.</p>';
+      return;
+    }
+    box.innerHTML = list.map(function (m) {
+      if (m.direction === 'SYSTEM' || m.kind === 'ANNOUNCEMENT') {
+        return '<div class="ib-sys"><b>' + esc(m.title || 'Message') + '</b><p>' + esc(m.body) + '</p><div class="ib-mtime">' + esc(fmtTime(m.createdAt)) + '</div></div>';
+      }
+      if (m.direction === 'CLINIC') {
+        return '<div class="ib-brow clinic"><div class="ib-bubble">' + esc(m.body) + '</div><div class="ib-mtime">' + esc(fmtTime(m.createdAt)) + (m.read ? ' · Read' : '') + '</div></div>';
+      }
+      return '<div class="ib-brow patient"><div class="ib-bubble">' + esc(m.body) + '</div><div class="ib-mtime">' + esc(fmtTime(m.createdAt)) + '</div></div>';
+    }).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function openThread(patientId, name, phone) {
+    currentPatient = patientId;
+    currentName = name || 'Patient';
+    $('ibThreadHead').textContent = currentName;
+    $('ibThreadSub').textContent = phone || '';
+    api('GET', '/inbox/patients/' + patientId).then(function (list) {
+      renderMessages(list);
+      return api('POST', '/inbox/patients/' + patientId + '/read', {});
+    }).then(function () { loadThreads(); }).catch(function () { });
+    loadThreads();
+  }
+
+  function sendCompose() {
+    var input = $('ibComposeText');
+    var body = (input.value || '').trim();
+    if (!body || !currentPatient || !staffMode()) return;
+    input.value = '';
+    api('POST', '/inbox/patients/' + currentPatient + '/reply', { body: body })
+      .then(function () { openThread(currentPatient, currentName, $('ibThreadSub').textContent); })
+      .catch(function () { input.value = body; });
+  }
+  $('ibComposeSend').addEventListener('click', sendCompose);
+  $('ibComposeText').addEventListener('keydown', function (e) { if (e.key === 'Enter') sendCompose(); });
+
+  /* ---------- Announcements ---------- */
+  $('ibAnnAudience').addEventListener('change', function () {
+    var isDoctor = this.value === 'doctor';
+    $('ibAnnDoctor').style.display = isDoctor ? '' : 'none';
+    if (isDoctor && !$('ibAnnDoctor').options.length && staffMode()) {
+      api('GET', '/doctors').then(function (list) {
+        var sel = $('ibAnnDoctor');
+        sel.innerHTML = (list || []).map(function (d) {
+          var id = d.doctorId != null ? d.doctorId : d.id;
+          var name = d.doctorName || d.name || ('Doctor ' + id);
+          return '<option value="' + id + '">' + esc(name) + '</option>';
+        }).join('');
+      }).catch(function () { });
+    }
+  });
+  $('ibAnnSend').addEventListener('click', function () {
+    var body = ($('ibAnnText').value || '').trim();
+    if (!body || !staffMode()) return;
+    var payload = { body: body };
+    if ($('ibAnnAudience').value === 'doctor') {
+      var did = Number($('ibAnnDoctor').value);
+      if (did) payload.doctorId = did;
+    }
+    $('ibAnnResult').textContent = 'Sending...';
+    api('POST', '/inbox/announce', payload).then(function (r) {
+      $('ibAnnResult').textContent = 'Sent to ' + (r && r.reached != null ? r.reached : 0) + ' patient(s).';
+      $('ibAnnText').value = '';
+      loadThreads();
+    }).catch(function () {
+      $('ibAnnResult').textContent = 'Could not send. Try again.';
+    });
+  });
+
+  function refreshInbox() {
+    paintModeNote();
+    loadThreads();
+  }
+  window.__refreshInbox = refreshInbox;
+})();
+</script>
+
 </body>
 </html>
