@@ -4433,5 +4433,275 @@
 })();
 </script>
 
+<style>
+/* Owner home (Nov 30, 2026): the overview page becomes the owner's
+   money-and-proof screen. Legacy overview children stay in the DOM
+   (core writers still touch their ids) but are hidden. */
+#page-overview.oh-on > *:not(#ohRoot) { display: none !important; }
+#ohRoot { display: flex; flex-direction: column; gap: 14px; }
+.oh-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.oh-head h2 { font-size: 21px; color: #0a2e4a; margin: 0; }
+.oh-head .oh-date { font-size: 13px; color: #6a7885; }
+.oh-live { margin-left: auto; font-size: 12px; font-weight: 700; color: #12805c; background: #e2f4ec; padding: 5px 11px; border-radius: 999px; }
+.oh-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.oh-tile { background: #fff; border-radius: 14px; padding: 14px 16px; box-shadow: 0 4px 14px rgba(10,35,60,.06); }
+.oh-tile .k { font-size: 11.5px; font-weight: 800; letter-spacing: .08em; color: #8496a3; }
+.oh-tile .v { font-size: 26px; font-weight: 800; color: #0a2e4a; margin-top: 3px; }
+.oh-tile .v small { font-size: 14px; color: #8496a3; font-weight: 700; }
+.oh-tile .d { font-size: 12px; color: #5d707d; margin-top: 2px; line-height: 1.5; }
+.oh-tile .d b { color: #12805c; }
+.oh-proof { background: linear-gradient(120deg, #0a2e4a, #0b5563); border-radius: 16px; color: #eaf4f6; padding: 18px 20px; display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+.oh-proof .big { font-size: 29px; font-weight: 800; color: #fff; line-height: 1.18; }
+.oh-proof .big span { color: #5eead4; }
+.oh-proof p { font-size: 13px; color: #b9d6dd; line-height: 1.55; max-width: 430px; margin-top: 7px; }
+.oh-proof .bars { margin-left: auto; display: flex; gap: 14px; align-items: flex-end; }
+.oh-proof .bar { text-align: center; }
+.oh-proof .bar .col { width: 44px; border-radius: 7px 7px 0 0; background: #14b8a6; margin: 0 auto; }
+.oh-proof .bar .col.dim { background: rgba(255,255,255,.25); }
+.oh-proof .bar span { display: block; font-size: 11px; color: #b9d6dd; margin-top: 6px; line-height: 1.4; }
+.oh-proof .bar b { color: #fff; font-size: 13px; }
+.oh-cols { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; }
+.oh-card { background: #fff; border-radius: 16px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(10,35,60,.06); }
+.oh-card h3 { font-size: 14.5px; color: #0a2e4a; margin: 0 0 3px; }
+.oh-card .hint { font-size: 12px; color: #8496a3; margin-bottom: 12px; line-height: 1.5; }
+.oh-doc { border: 1px solid #e6edf1; border-radius: 13px; padding: 12px 14px; }
+.oh-doc + .oh-doc { margin-top: 10px; }
+.oh-doc .r1 { display: flex; align-items: baseline; gap: 9px; }
+.oh-doc .nm { font-weight: 800; font-size: 14.5px; color: #12212e; }
+.oh-doc .now { margin-left: auto; font-size: 12px; color: #5d707d; }
+.oh-doc .now b { color: #0b5563; font-size: 14px; }
+.oh-doc .r2 { display: flex; align-items: center; gap: 8px; margin-top: 9px; flex-wrap: wrap; }
+.oh-tk { font-size: 11.5px; font-weight: 700; background: #eef4f2; color: #41565f; border-radius: 999px; padding: 4px 10px; }
+.oh-tk.hot { background: #fdeeda; color: #8a4b12; }
+.oh-call { margin-left: auto; background: #0b5563; color: #fff; border: none; font-weight: 800; font-size: 13px; padding: 9px 16px; border-radius: 10px; cursor: pointer; font-family: inherit; }
+.oh-call:disabled { background: #b9c8ce; cursor: default; }
+.oh-feed { font-size: 13px; }
+.oh-ev { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid #eef3f5; line-height: 1.45; }
+.oh-ev:first-of-type { border-top: none; }
+.oh-dot { width: 9px; height: 9px; border-radius: 50%; background: #14b8a6; flex: none; margin-top: 5px; }
+.oh-dot.amber { background: #e8a13a; }
+.oh-dot.blue { background: #4a7fb5; }
+.oh-feed b { color: #12212e; }
+.oh-feed span { color: #5d707d; }
+.oh-night { display: grid; grid-template-columns: 1fr 340px; gap: 14px; }
+.oh-msg { background: #e9f5ee; border: 1px solid #cfe7d8; border-radius: 14px; padding: 14px 16px; font-size: 13.5px; line-height: 1.65; color: #20382c; }
+.oh-msg b { color: #0d3a24; }
+.oh-msg .mh { font-size: 11.5px; font-weight: 800; letter-spacing: .07em; color: #5d7d6a; margin-bottom: 6px; }
+.oh-heat { display: flex; gap: 5px; align-items: flex-end; margin-top: 6px; height: 56px; }
+.oh-heat .h { flex: 1; background: #cfe8e4; border-radius: 4px 4px 0 0; min-height: 3px; }
+.oh-heat .h.pk { background: #0e7c86; }
+.oh-hlbl { display: flex; gap: 5px; font-size: 10px; color: #93a5b1; margin-top: 5px; }
+.oh-hlbl span { flex: 1; text-align: center; }
+.oh-split { display: flex; height: 12px; border-radius: 999px; overflow: hidden; margin-top: 12px; background: #f0e6d2; }
+.oh-split .a { background: #0e7c86; }
+.oh-splitlbl { display: flex; justify-content: space-between; font-size: 12px; color: #5d707d; margin-top: 7px; }
+.oh-cap { font-size: 12.5px; color: #8496a3; line-height: 1.55; margin-top: 10px; }
+.oh-cap b { color: #41565f; }
+.oh-note { font-size: 13px; color: #5d707d; background: #fdf6e9; border: 1px solid #f0dcb2; border-radius: 12px; padding: 12px 15px; line-height: 1.55; }
+@media (max-width: 900px) {
+  .oh-tiles { grid-template-columns: repeat(2, 1fr); }
+  .oh-cols, .oh-night { grid-template-columns: 1fr; }
+  .oh-proof .bars { margin-left: 0; }
+}
+
+</style>
+<script>
+/* Owner home graft (Nov 30, 2026): turns the Overview page into the
+   owner's money-and-proof screen, computed live from the hospital's own
+   appointment records (staff API when signed in, public demo API in
+   demo mode). The legacy overview blocks stay in the DOM, hidden: core
+   writers still touch their ids, and the change stays reversible.
+   Numbers are never invented: collections come from appointments marked
+   PAID, the proof counter from each appointment's recorded source
+   (APP / WHATSAPP / WALK_IN / PHONE / WEB), no-show rates from statuses. */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function staffMode() { try { return typeof isStaffMode === 'function' && isStaffMode(); } catch (e) { return false; } }
+  function inr(n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); }
+  function dayKey(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function at(iso) { var d = new Date(iso); return isNaN(d.getTime()) ? null : d; }
+  function fmtT(d) { return d ? d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : ''; }
+  function fmtD(d) { return d ? d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''; }
+  function srcLabel(s) { return s === 'APP' ? 'the patient app' : s === 'WHATSAPP' ? 'WhatsApp' : s === 'WEB' ? 'the clinic chat' : s === 'PHONE' ? 'a phone call' : 'the front desk'; }
+
+  /* ---------- Nav label + page meta ---------- */
+  var nav = document.querySelector('.nav-item[data-page="overview"]');
+  if (nav) for (var i = 0; i < nav.childNodes.length; i++) {
+    if (nav.childNodes[i].nodeType === 3 && nav.childNodes[i].nodeValue.trim() === 'Overview') nav.childNodes[i].nodeValue = ' Owner home';
+  }
+  try { if (typeof PAGE_META !== 'undefined' && PAGE_META.overview) PAGE_META.overview.sub = 'Your clinic today: the money, the queue, and the work Sevayu did for you.'; } catch (e) {}
+
+  /* ---------- Root ---------- */
+  var page = $('page-overview');
+  if (!page || $('ohRoot')) return;
+  page.classList.add('oh-on');
+  var root = document.createElement('div');
+  root.id = 'ohRoot';
+  root.innerHTML =
+    '<div class="oh-head"><h2 id="ohGreet">Owner home</h2><span class="oh-date" id="ohDate"></span>' +
+    '<span class="oh-live">● LIVE, UPDATES ITSELF</span></div>' +
+    '<div id="ohBody"><div class="oh-note">Loading your clinic numbers. If the backend is asleep this takes a few seconds; the page refreshes itself.</div></div>';
+  page.insertBefore(root, page.firstChild);
+
+  var lastFetch = 0, inFlight = false, rendered = false;
+
+  function fetchAppts() {
+    if (staffMode()) return authJson(privBase() + '/appointments', { method: 'GET' }, 60000);
+    var base = 'https://backend-rbvn.onrender.com/api/public/demo';
+    try { if (typeof DEMO_API !== 'undefined' && DEMO_API) base = DEMO_API; } catch (e) {}
+    var hid = 1;
+    try { if (typeof LIVE !== 'undefined' && LIVE.hospitalId) hid = LIVE.hospitalId; } catch (e) {}
+    return fetch(base + '/hospitals/' + hid + '/appointments').then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); });
+  }
+
+  function render(appts) {
+    var now = new Date();
+    var todayK = dayKey(now);
+    var tom = new Date(now); tom.setDate(tom.getDate() + 1);
+    var tomK = dayKey(tom);
+    var weekStart = new Date(now); weekStart.setDate(weekStart.getDate() - 6); weekStart.setHours(0, 0, 0, 0);
+    var monthStart = new Date(now); monthStart.setDate(monthStart.getDate() - 29); monthStart.setHours(0, 0, 0, 0);
+
+    var rows = (appts || []).map(function (a) { a._d = at(a.startsAt); return a; }).filter(function (a) { return a._d; });
+    var notCx = function (a) { return a.status !== 'CANCELLED'; };
+    var today = rows.filter(function (a) { return dayKey(a._d) === todayK && notCx(a); });
+    var todayAll = rows.filter(function (a) { return dayKey(a._d) === todayK; });
+    var tomorrow = rows.filter(function (a) { return dayKey(a._d) === tomK && notCx(a); })
+      .sort(function (x, y) { return x._d - y._d; });
+    var week = rows.filter(function (a) { return a._d >= weekStart && dayKey(a._d) <= todayK && notCx(a); });
+    var prevWeek = rows.filter(function (a) { var s = new Date(weekStart); s.setDate(s.getDate() - 7); return a._d >= s && a._d < weekStart && notCx(a); });
+
+    var seen = today.filter(function (a) { return a.status === 'DONE'; }).length;
+    var inClinic = today.filter(function (a) { return a.status === 'CHECKED_IN' || a.status === 'IN_CONSULTATION'; }).length;
+    var yet = today.filter(function (a) { return a.status === 'BOOKED'; }).length;
+    var noShows = todayAll.filter(function (a) { return a.status === 'NO_SHOW'; }).length;
+    var paidToday = today.filter(function (a) { return a.paymentStatus === 'PAID'; });
+    var collections = paidToday.reduce(function (s, a) { return s + (a.amount || 0); }, 0);
+    var nsRate = today.length ? Math.round(100 * noShows / today.length) : 0;
+    var pwAll = prevWeek.length;
+    var pwNs = prevWeek.filter(function (a) { return a.status === 'NO_SHOW'; }).length;
+    var pwRate = pwAll ? Math.round(100 * pwNs / pwAll) : null;
+
+    var appW = week.filter(function (a) { return a.source === 'APP'; }).length;
+    var waW = week.filter(function (a) { return a.source === 'WHATSAPP'; }).length;
+    var sysW = appW + waW;
+    var deskW = week.length - sysW;
+    var mins = sysW * 3;
+    var hrs = Math.floor(mins / 60), mrem = mins % 60;
+    var timeSaved = hrs ? ('about ' + hrs + ' hour' + (hrs > 1 ? 's' : '') + (mrem ? ' ' + mrem + ' minutes' : '')) : ('about ' + mins + ' minutes');
+    var maxBar = Math.max(appW, waW, deskW, 1);
+    function bar(n, label, dim) {
+      return '<div class="bar"><div class="col' + (dim ? ' dim' : '') + '" style="height:' + Math.max(6, Math.round(86 * n / maxBar)) + 'px"></div><span><b>' + n + '</b><br>' + label + '</span></div>';
+    }
+
+    /* Floor board */
+    var byDoc = {};
+    today.forEach(function (a) { var dn = a.doctor && a.doctor.name ? a.doctor.name : 'Doctor'; (byDoc[dn] = byDoc[dn] || []).push(a); });
+    var docNames = Object.keys(byDoc).sort();
+    var floor = docNames.map(function (dn) {
+      var mine = byDoc[dn];
+      var serving = mine.filter(function (a) { return a.status === 'IN_CONSULTATION'; })[0];
+      var waiting = mine.filter(function (a) { return a.status === 'CHECKED_IN'; })
+        .sort(function (x, y) { return x._d - y._d; });
+      var nxt = waiting[0];
+      var ro = !staffMode();
+      return '<div class="oh-doc"><div class="r1"><span class="nm">' + esc(dn) + '</span>' +
+        (waiting.length ? '<span class="oh-tk hot">' + waiting.length + ' waiting</span>' : '<span class="oh-tk">No one waiting</span>') +
+        '<span class="now">' + (serving ? 'Now serving <b>' + esc(serving.tokenNumber || '') + '</b>' : 'Not in consultation') + '</span></div>' +
+        '<div class="r2">' + (nxt ? '<span class="oh-tk">Next: ' + esc(nxt.tokenNumber || '') + ' · ' + esc(nxt.patient && nxt.patient.name ? nxt.patient.name : '') + '</span>' +
+        '<span class="oh-tk">Expected wait ~' + (waiting.length * 10) + ' min</span>' : '<span class="oh-tk">Queue clear</span>') +
+        '<button class="oh-call" type="button" data-ohcall="' + (nxt ? nxt.id : '') + '"' + (nxt && !ro ? '' : ' disabled') + '>Call next</button></div>' +
+        (ro && nxt ? '<div class="oh-cap">Sign in as staff to call the next patient.</div>' : '') + '</div>';
+    }).join('') || '<div class="oh-note">No appointments today yet. The board fills as patients book.</div>';
+
+    /* Happening by itself */
+    var evs = [];
+    rows.slice().sort(function (x, y) { return y.id - x.id; }).slice(0, 2).forEach(function (a) {
+      evs.push({ cls: '', html: '<b>Booking landed</b> <span>' + esc(a.patient && a.patient.name ? a.patient.name : 'A patient') + ' with ' + esc(a.doctor && a.doctor.name ? a.doctor.name : '') + ', ' + (dayKey(a._d) === tomK ? 'tomorrow' : fmtD(a._d)) + ' ' + fmtT(a._d) + ', via ' + srcLabel(a.source) + '</span>' });
+    });
+    var remT = tomorrow.filter(function (a) { return a.reminderStatus === 'SENT' || a.reminderStatus === 'READ' || a.reminderStatus === 'CONFIRMED'; }).length;
+    if (remT) evs.push({ cls: 'blue', html: '<b>' + remT + ' reminder' + (remT > 1 ? 's' : '') + ' sent</b> <span>for tomorrow\u2019s visits, inbox and push, no staff time</span>' });
+    if (seen) evs.push({ cls: '', html: '<b>' + seen + ' visit' + (seen > 1 ? 's' : '') + ' completed</b> <span>so far today</span>' });
+    var cxT = todayAll.filter(function (a) { return a.status === 'CANCELLED'; }).length;
+    if (cxT) evs.push({ cls: 'amber', html: '<b>' + cxT + ' cancellation' + (cxT > 1 ? 's' : '') + ' today</b> <span>those slots are open again for booking</span>' });
+    var feed = evs.length ? evs.slice(0, 4).map(function (e) {
+      return '<div class="oh-ev"><span class="oh-dot ' + e.cls + '"></span><div>' + e.html + '</div></div>';
+    }).join('') : '<div class="oh-ev"><span class="oh-dot"></span><div><span>Nothing yet today. The day is young.</span></div></div>';
+
+    /* Tonight summary */
+    var followWeek = rows.filter(function (a) { return a._d > now && a._d <= new Date(now.getTime() + 7 * 864e5) && a.type === 'FOLLOW_UP' && notCx(a); }).length;
+    var tonight = '<div class="oh-msg"><div class="mh">SEVAYU · ' + esc((window.__liveHospName || 'YOUR CLINIC').toUpperCase()) + ' · TODAY</div>' +
+      '<b>' + today.length + ' booked · ' + seen + ' seen so far · ' + inr(collections) + ' collected</b><br>' +
+      'No-shows: ' + noShows + (pwRate !== null ? ' (your recent rate is ' + pwRate + '%)' : '') + '.<br>' +
+      'Tomorrow: <b>' + tomorrow.length + ' already booked</b>' + (tomorrow.length ? ', first patient ' + fmtT(tomorrow[0]._d) + (tomorrow[0].doctor ? ', ' + esc(tomorrow[0].doctor.name) : '') : '') + '.<br>' +
+      followWeek + ' follow-up visit' + (followWeek === 1 ? '' : 's') + ' booked in the coming week.</div>';
+
+    /* Rhythm */
+    var hours = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
+    var counts = hours.map(function (h) { return week.filter(function (a) { return a._d.getHours() === h; }).length; });
+    var maxH = Math.max.apply(null, counts.concat([1]));
+    var heat = counts.map(function (c, i) {
+      return '<div class="h' + (c === maxH && c > 0 ? ' pk' : '') + '" style="height:' + Math.max(4, Math.round(52 * c / maxH)) + 'px"></div>';
+    }).join('');
+    var hlbl = hours.map(function (h) { return '<span>' + (h === 12 ? '12p' : h > 12 ? (h - 12) + 'p' : h + 'a') + '</span>'; }).join('');
+    var month = rows.filter(function (a) { return notCx(a); });
+    var seenPatients = {}, returning = 0, distinct = 0;
+    month.forEach(function (a) { if (a.patient && a.patient.id != null) seenPatients[a.patient.id] = (seenPatients[a.patient.id] || 0) + 1; });
+    Object.keys(seenPatients).forEach(function (pid) { distinct++; if (seenPatients[pid] >= 2) returning++; });
+    var retPct = distinct ? Math.round(100 * returning / distinct) : 0;
+    var split = distinct ? '<div class="oh-split"><div class="a" style="width:' + retPct + '%"></div></div>' +
+      '<div class="oh-splitlbl"><span><b>' + retPct + '% of patients come back</b> (2 or more visits)</span><span>' + (100 - retPct) + '% one visit so far</span></div>'
+      : '<p class="oh-cap">Not enough history yet to split new and returning patients.</p>';
+
+    var greet = now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening';
+    $('ohGreet').textContent = greet + ', ' + (window.__liveHospName || 'your clinic');
+    $('ohDate').textContent = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+
+    $('ohBody').innerHTML =
+      '<div class="oh-tiles">' +
+      '<div class="oh-tile"><div class="k">BOOKED TODAY</div><div class="v">' + today.length + '</div><div class="d"><b>' + seen + ' seen</b> · ' + inClinic + ' in clinic · ' + yet + ' yet to arrive</div></div>' +
+      '<div class="oh-tile"><div class="k">COLLECTIONS TODAY</div><div class="v">' + inr(collections) + '</div><div class="d">From <b>' + paidToday.length + ' paid visit' + (paidToday.length === 1 ? '' : 's') + '</b> recorded today</div></div>' +
+      '<div class="oh-tile"><div class="k">NO-SHOWS TODAY</div><div class="v">' + noShows + ' <small>of ' + today.length + '</small></div><div class="d">' + (today.length ? 'That is <b>' + nsRate + '%</b> of today' + (pwRate !== null ? '; your previous week ran ' + pwRate + '%' : '') : 'No visits were scheduled today') + '</div></div>' +
+      '<div class="oh-tile"><div class="k">BOOKED FOR TOMORROW</div><div class="v">' + tomorrow.length + '</div><div class="d">' + (tomorrow.length ? 'First patient at <b>' + fmtT(tomorrow[0]._d) + '</b>' : 'Nothing booked yet for tomorrow') + '</div></div>' +
+      '</div>' +
+      '<div class="oh-proof"><div><div class="big">' + sysW + ' bookings Sevayu took<br>for you <span>this week</span></div>' +
+      '<p>That is ' + timeSaved + ' of phone calls your front desk never had to answer, at roughly 3 minutes a call. Every one arrived with the patient\u2019s details already filled.</p></div>' +
+      '<div class="bars">' + bar(appW, 'patient app') + bar(waW, 'WhatsApp') + bar(deskW, 'at the desk', true) + '</div></div>' +
+      '<div class="oh-cols"><div class="oh-card"><h3>The floor, right now</h3><p class="hint">The live queue at a glance. The desk runs the full board from Briefing &amp; Queue.</p>' + floor + '</div>' +
+      '<div class="oh-card"><h3>Happening by itself</h3><p class="hint">Work the system did on its own, newest first.</p><div class="oh-feed">' + feed + '</div></div></div>' +
+      '<div class="oh-night"><div class="oh-card"><h3>Tonight, at 9 PM, the owner gets this</h3><p class="hint">The end-of-day summary, composed from today\u2019s real numbers. Delivery to the owner\u2019s phone is the next build; this is exactly what it will say.</p>' + tonight + '</div>' +
+      '<div class="oh-card"><h3>Your clinic\u2019s rhythm</h3><p class="hint">When your patients actually come, last 7 days, and whether they come back.</p><div class="oh-heat">' + heat + '</div><div class="oh-hlbl">' + hlbl + '</div>' + split + '</div></div>';
+
+    rendered = true;
+    root.querySelectorAll('[data-ohcall]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = Number(b.dataset.ohcall);
+        if (id && typeof apptAction === 'function') { apptAction(id); setTimeout(function () { lastFetch = 0; load(); }, 900); }
+      });
+    });
+  }
+
+  function load() {
+    if (inFlight) return;
+    inFlight = true;
+    fetchAppts().then(function (appts) {
+      lastFetch = Date.now();
+      render(Array.isArray(appts) ? appts : []);
+    }).catch(function () {
+      if (!rendered) $('ohBody').innerHTML = '<div class="oh-note">The clinic numbers could not load just now. The backend may be waking up; this page keeps retrying on its own.</div>';
+    }).then(function () { inFlight = false; });
+  }
+
+  setTimeout(load, 1200);
+  setInterval(function () {
+    if (document.hidden) return;
+    if (!page.classList.contains('active')) return;
+    if (Date.now() - lastFetch > 40000) load();
+  }, 5000);
+})();
+</script>
+
 </body>
 </html>
