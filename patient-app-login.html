@@ -2815,6 +2815,10 @@
   }
 
   /* hospitals for the picker */
+  /* Hide the hospital field from the first paint (Nov 30, 2026 fix):
+     the hide used to wait for the list below to load, so a slow or
+     sleeping server left the empty field standing on the gate. */
+  $('paLogin').classList.add('pa-h-fixed');
   origFetch(DEMO + '/hospitals').then(function (r) { return r.json(); }).then(function (list) {
     var sel = $('paHospital');
     sel.innerHTML = '';
@@ -5867,6 +5871,292 @@ html[data-eff="dark"] .pfy-chev { color: #a9c4cf; }
   setInterval(refreshUnread, 45000);
 })();
 
+</script>
+
+<style>
+  /* Settings as a regular tab view (Nov 30, 2026, Bharath's go on the
+     Nov 29 preview): #paProfile stops being a fixed overlay panel and
+     becomes a page inside main, like Visits and Reports. Every inner
+     style stays scoped to #paProfile, so the panel element itself is
+     moved, not rebuilt. The scrim and centring go, the card takes the
+     page width up to a comfortable column, the page scrolls instead of
+     the card, and the two close buttons go away (a tab needs none). */
+  #paProfile.pa-as-view { position:static; inset:auto; z-index:auto; background:transparent; display:block; padding:16px 16px 26px; }
+  #paProfile.pa-as-view[hidden] { display:none; }
+  #paProfile.pa-as-view .pa-card { width:100%; max-width:760px; margin:0 auto; max-height:none; overflow:visible; }
+  #paProfile.pa-as-view #ppCloseTop, #paProfile.pa-as-view #ppClose { display:none !important; }
+</style>
+<script>
+/* Settings as a regular tab view (Nov 30, 2026): moves #paProfile into
+   main as a .view, wires the Settings tab like the Messages graft does
+   (the base handler hides the base views on the tap, this unhides the
+   panel in its new home), and hides it again whenever any other view
+   reappears. The old open chain still runs first (tab tap clicks the
+   hidden pill, the gate fills the fields and unhides the panel), which
+   now simply reveals the page in place. */
+(function () {
+  function $(id) { return document.getElementById(id); }
+  var panel = $('paProfile');
+  if (!panel) return;
+  var main = document.querySelector('main.views') || ($('view-reports') && $('view-reports').parentNode);
+  if (!main) return;
+  panel.classList.add('view');
+  panel.classList.add('pa-as-view');
+  panel.setAttribute('aria-label', 'Settings');
+  main.appendChild(panel);
+  var tab = $('paNavProfile');
+  if (tab) { tab.setAttribute('data-view', 'settings'); tab.setAttribute('data-act', 'tab'); }
+
+  function openSettings() {
+    var m = $('view-messages');
+    if (m) m.hidden = true;
+    panel.hidden = false;
+    try { window.scrollTo(0, 0); } catch (e) { }
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('#paNavProfile') : null;
+    if (t) setTimeout(openSettings, 30);
+  }, false);
+  ['view-home', 'view-chat', 'view-visits', 'view-reports', 'view-messages'].forEach(function (id) {
+    var el = $(id);
+    if (!el) return;
+    new MutationObserver(function () {
+      if (!el.hidden && !panel.hidden) panel.hidden = true;
+    }).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+  });
+})();
+</script>
+
+<style>
+#paActions{padding:10px 14px 0}
+.pa-act-card{background:#fff;border:1.5px solid #0e7c86;border-radius:16px;padding:14px 16px;margin-bottom:10px;box-shadow:0 4px 14px rgba(14,124,134,.10)}
+.pa-act-card h4{margin:0 0 4px;font-size:15.5px;color:#0b5563}
+.pa-act-card p{margin:0 0 10px;font-size:13.5px;color:#40565c;line-height:1.45}
+.pa-act-row{display:flex;gap:8px;flex-wrap:wrap}
+.pa-act-btn{border:none;border-radius:999px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer;background:#eef4f2;color:#0b5563}
+.pa-act-btn.primary{background:linear-gradient(135deg,#0e7c86,#0b5563);color:#fff}
+.pa-act-btn.danger{background:#fdecec;color:#b3261e}
+.pa-act-btn.armed{background:#b3261e;color:#fff}
+.pa-act-note{font-size:12.5px;color:#5c6f6a;margin-top:8px}
+.pa-act-done{background:#eef7f0;border:1.5px solid #bfe3c8;border-radius:16px;padding:12px 16px;margin-bottom:10px;font-size:14px;color:#14532d}
+#paWaitlist{margin:14px 14px 4px;background:#fff;border:1px solid #e3e9e6;border-radius:16px;padding:14px 16px}
+#paWaitlist h4{margin:0 0 4px;font-size:15.5px;color:#0b5563}
+#paWaitlist p{margin:0 0 10px;font-size:13.5px;color:#40565c;line-height:1.45}
+#paWaitlist .wl-row{display:flex;gap:8px;flex-wrap:wrap}
+#paWaitlist select, #paWaitlist input[type="date"]{flex:1;min-width:130px;padding:10px;border:1px solid #d8e2de;border-radius:10px;font-size:14px;background:#fff;color:#16333b}
+#paWaitlist .wl-entry{font-size:13.5px;color:#40565c;padding:8px 0;border-top:1px solid #eef2f0}
+#paWaitlist .wl-note{font-size:12.5px;color:#5c6f6a;margin-top:8px}
+</style>
+<script>
+/* Batch 2 graft (Nov 30, 2026): booking-link attribution, actionable
+   reminders (Confirm / Cancel / Reschedule inside the inbox), and the
+   fill-the-gap waitlist (join on Visits, Accept / Pass on Messages).
+   Session endpoints are called with XHR, like the inbox graft, so the
+   gate's fetch patch stays untouched. */
+(function () {
+  'use strict';
+  var API = 'https://backend-rbvn.onrender.com';
+  var AUTH = API + '/api/public/demo/auth';
+  var DEMO = API + '/api/public/demo';
+  function tok() { try { return localStorage.getItem('pa_token') || ''; } catch (e) { return ''; } }
+  function pat() { try { return JSON.parse(localStorage.getItem('pa_patient') || 'null'); } catch (e) { return null; } }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function xhr(method, url, body) {
+    return new Promise(function (res, rej) {
+      var x = new XMLHttpRequest();
+      x.open(method, url, true);
+      var t = tok(); if (t) x.setRequestHeader('Authorization', 'Bearer ' + t);
+      if (body != null) x.setRequestHeader('Content-Type', 'application/json');
+      x.onload = function () {
+        var data = null; try { data = JSON.parse(x.responseText); } catch (e) {}
+        if (x.status >= 200 && x.status < 300) res(data); else rej({ status: x.status, data: data });
+      };
+      x.onerror = function () { rej({ status: 0 }); };
+      x.send(body != null ? JSON.stringify(body) : null);
+    });
+  }
+  function vis(el) { return !!el && el.getClientRects().length > 0; }
+  function fmtDT(iso) { var d = new Date(iso); return isNaN(d.getTime()) ? String(iso || '') : d.toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); }
+  function fmtD(iso) { var d = new Date(iso + 'T00:00:00'); return isNaN(d.getTime()) ? String(iso || '') : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }); }
+  function fmtT(iso) { var d = new Date(iso); return isNaN(d.getTime()) ? '' : d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }); }
+
+  /* ---------- Booking-link attribution: first touch wins ---------- */
+  try {
+    if (new URLSearchParams(location.search).get('via') === 'link') localStorage.setItem('pa_via', 'link');
+  } catch (e) {}
+  function tryAttribution() {
+    var v = ''; try { v = localStorage.getItem('pa_via') || ''; } catch (e) {}
+    if (!v || !tok()) return;
+    xhr('POST', AUTH + '/me/attribution', { source: v }).then(function () {
+      try { localStorage.removeItem('pa_via'); } catch (e) {}
+    }).catch(function () {});
+  }
+  tryAttribution();
+  setInterval(tryAttribution, 5000);
+
+  /* ---------- Action cards at the top of Messages ---------- */
+  var actBusy = false, actSig = '__none__';
+  function ensureActBox() {
+    var view = document.getElementById('view-messages');
+    if (!view) return null;
+    var box = document.getElementById('paActions');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'paActions';
+      var head = view.querySelector('.pa-msg-head');
+      if (head && head.nextSibling) view.insertBefore(box, head.nextSibling);
+      else if (head) view.appendChild(box);
+      else view.insertBefore(box, view.firstChild);
+      box.addEventListener('click', onActClick);
+    }
+    return box;
+  }
+  function onActClick(ev) {
+    var b = ev.target.closest ? ev.target.closest('[data-pact]') : null;
+    if (!b || b.disabled) return;
+    var act = b.getAttribute('data-pact'), id = b.getAttribute('data-id');
+    if (act === 'resched') {
+      var tab = document.querySelector('.tabbar [data-view="chat"], nav.tabbar button[data-view="chat"]');
+      if (tab) tab.click();
+      return;
+    }
+    if (act === 'cancel' && b.getAttribute('data-arm') !== '1') {
+      b.setAttribute('data-arm', '1');
+      b.classList.add('armed');
+      b.textContent = 'Tap again to cancel';
+      setTimeout(function () { if (b.isConnected) { b.removeAttribute('data-arm'); b.classList.remove('armed'); b.textContent = 'Cancel visit'; } }, 4000);
+      return;
+    }
+    b.disabled = true;
+    var url = null;
+    if (act === 'confirm') url = AUTH + '/me/appointments/' + id + '/confirm';
+    if (act === 'cancel') url = AUTH + '/me/appointments/' + id + '/cancel';
+    if (act === 'accept') url = AUTH + '/me/waitlist/' + id + '/accept';
+    if (act === 'pass') url = AUTH + '/me/waitlist/' + id + '/pass';
+    if (!url) { b.disabled = false; return; }
+    xhr('POST', url, {}).then(function () {
+      actSig = '__none__';
+      loadActions(true);
+    }).catch(function (e) {
+      b.disabled = false;
+      var note = b.closest('.pa-act-card') ? b.closest('.pa-act-card').querySelector('.pa-act-note') : null;
+      if (note) note.textContent = (e && e.data && (e.data.detail || e.data.message)) || 'That did not go through. Please try again.';
+      if (act === 'accept') actSig = '__none__';
+    });
+  }
+  function renderActions(inbox, journeys, entries) {
+    var box = ensureActBox();
+    if (!box) return;
+    var stepByAppt = {};
+    (journeys || []).forEach(function (j) {
+      if (j && j.appointment && j.appointment.id != null) stepByAppt[j.appointment.id] = j.step;
+    });
+    var html = '', sig = '';
+    (entries || []).filter(function (e) { return e.status === 'OFFERED'; }).forEach(function (e) {
+      sig += 'offer' + e.id + ';';
+      html += '<div class="pa-act-card"><h4>A slot opened up</h4><p>' + esc(e.doctorName) + ', ' + esc(fmtDT(e.offeredStartsAt)) + '. It is held for you until ' + esc(fmtT(e.offerExpiresAt)) + '.</p>' +
+        '<div class="pa-act-row"><button class="pa-act-btn primary" type="button" data-pact="accept" data-id="' + e.id + '">Accept this slot</button>' +
+        '<button class="pa-act-btn" type="button" data-pact="pass" data-id="' + e.id + '">Pass, keep me in line</button></div><div class="pa-act-note"></div></div>';
+    });
+    var msgs = (inbox && inbox.messages) || [];
+    var rems = msgs.filter(function (m) { return m.kind === 'REMINDER' && m.appointmentId != null; });
+    if (rems.length) {
+      var m = rems[rems.length - 1];
+      var step = stepByAppt[m.appointmentId];
+      if (step === 'REMINDER_SENT') {
+        sig += 'rem' + m.id + ';';
+        html += '<div class="pa-act-card"><h4>Your visit is coming up</h4><p>' + esc(m.body) + '</p>' +
+          '<div class="pa-act-row"><button class="pa-act-btn primary" type="button" data-pact="confirm" data-id="' + m.appointmentId + '">Confirm, I am coming</button>' +
+          '<button class="pa-act-btn" type="button" data-pact="resched">Move it</button>' +
+          '<button class="pa-act-btn danger" type="button" data-pact="cancel" data-id="' + m.appointmentId + '">Cancel visit</button></div>' +
+          '<div class="pa-act-note">Move it opens the chat: tell the agent the new time and it rebooks you.</div></div>';
+      } else if (step === 'REMINDER_CONFIRMED') {
+        sig += 'remok' + m.id + ';';
+        html += '<div class="pa-act-done">You confirmed this visit. The clinic is expecting you.</div>';
+      }
+    }
+    if (sig !== actSig) { box.innerHTML = html; actSig = sig; }
+  }
+  function loadActions(force) {
+    if (!tok()) return;
+    var view = document.getElementById('view-messages');
+    if (!force && !vis(view)) return;
+    if (actBusy) return;
+    actBusy = true;
+    Promise.all([
+      xhr('GET', AUTH + '/inbox').catch(function () { return null; }),
+      xhr('GET', AUTH + '/journeys').catch(function () { return null; }),
+      xhr('GET', AUTH + '/me/waitlist').catch(function () { return null; })
+    ]).then(function (r) { actBusy = false; renderActions(r[0], r[1], r[2]); })
+      .catch(function () { actBusy = false; });
+  }
+
+  /* ---------- Waitlist card on Visits ---------- */
+  var wlFormBuilt = false, wlLast = 0;
+  function ensureWlBox() {
+    var view = document.getElementById('view-visits');
+    if (!view) return null;
+    var box = document.getElementById('paWaitlist');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'paWaitlist';
+      box.innerHTML = '<h4>Can\'t find a slot?</h4><p>Join the waitlist for a day. If someone cancels, the slot is held for you for 15 minutes and a message lands in your inbox.</p>' +
+        '<div class="wl-row"><select id="wlDoctor" aria-label="Doctor"></select><input type="date" id="wlDate" aria-label="Day">' +
+        '<button class="pa-act-btn primary" type="button" id="wlJoin">Join the waitlist</button></div>' +
+        '<div class="wl-note" id="wlNote"></div><div id="wlEntries"></div>';
+      view.appendChild(box);
+      var dateEl = box.querySelector('#wlDate');
+      var tom = new Date(); tom.setDate(tom.getDate() + 1);
+      dateEl.value = tom.toISOString().slice(0, 10);
+      dateEl.min = new Date().toISOString().slice(0, 10);
+      box.querySelector('#wlJoin').addEventListener('click', function () {
+        var doc = box.querySelector('#wlDoctor').value;
+        var day = dateEl.value;
+        var note = box.querySelector('#wlNote');
+        if (!doc || !day) { note.textContent = 'Pick a doctor and a day first.'; return; }
+        note.textContent = 'Joining';
+        xhr('POST', AUTH + '/me/waitlist', { doctorId: Number(doc), date: day }).then(function () {
+          note.textContent = 'You are in line. We will message you the moment a slot opens.';
+          wlLast = 0; loadWaitlist();
+        }).catch(function (e) {
+          note.textContent = (e && e.data && (e.data.detail || e.data.message)) || 'Could not join just now. Please try again.';
+        });
+      });
+    }
+    return box;
+  }
+  function loadWaitlist() {
+    if (!tok()) return;
+    var view = document.getElementById('view-visits');
+    if (!vis(view)) return;
+    if (Date.now() - wlLast < 8000) return;
+    wlLast = Date.now();
+    var box = ensureWlBox();
+    if (!box) return;
+    var p = pat();
+    if (!wlFormBuilt && p && p.hospitalId) {
+      wlFormBuilt = true;
+      xhr('GET', DEMO + '/hospitals/' + p.hospitalId + '/doctors').then(function (docs) {
+        var sel = box.querySelector('#wlDoctor');
+        if (sel && Array.isArray(docs)) sel.innerHTML = docs.map(function (d) {
+          return '<option value="' + d.id + '">' + esc(d.name) + '</option>';
+        }).join('');
+      }).catch(function () {});
+    }
+    xhr('GET', AUTH + '/me/waitlist').then(function (entries) {
+      var list = box.querySelector('#wlEntries');
+      if (!list) return;
+      var rows = (entries || []).filter(function (e) { return e.status === 'WAITING' || e.status === 'OFFERED'; });
+      list.innerHTML = rows.map(function (e) {
+        if (e.status === 'OFFERED') return '<div class="wl-entry"><b>A slot is being held for you.</b> Open Messages to accept it before the hold runs out.</div>';
+        return '<div class="wl-entry">In line for ' + esc(e.doctorName) + ' on ' + esc(fmtD(e.date)) + '.</div>';
+      }).join('');
+    }).catch(function () {});
+  }
+
+  setInterval(function () { loadActions(false); loadWaitlist(); }, 3000);
+  setTimeout(function () { loadActions(true); }, 2500);
+})();
 </script>
 
 </body>
