@@ -6159,5 +6159,135 @@ html[data-eff="dark"] .pfy-chev { color: #a9c4cf; }
 })();
 </script>
 
+<script>
+/* Email door v2 graft (Nov 30, 2026, Bharath's redesign): the gate's
+   Email tab becomes ONE form, email + password, backed by
+   /email-door; a verification LINK proves a new address. The legacy
+   email children of [data-pa="email"] are hidden by the style below
+   (the code sign-in form, the email+password sub-screen entry, and
+   the Nov 29 create-account toggle), and the old emailotp/emailpass
+   screens become unreachable from here. A ?verify=<id>.<token> in
+   the URL (the link itself, once real email delivery exists; in demo
+   the on-screen button stands in for it) is consumed on load: verify,
+   store the session exactly like every other door (pa_token +
+   pa_patient), and reload clean. */
+(function () {
+  var AUTH = 'https://backend-rbvn.onrender.com/api/public/demo/auth';
+  function $(id) { return document.getElementById(id); }
+  function qs(name) { try { return new URLSearchParams(location.search).get(name); } catch (e) { return null; } }
+  function hospId() { var h = parseInt(qs('h') || '', 10); return h > 0 ? h : 1; }
+  function cleanQuery() { return qs('h') ? ('?h=' + qs('h')) : ''; }
+  function post(path, body) {
+    return new Promise(function (resolve) {
+      var x = new XMLHttpRequest();
+      x.open('POST', AUTH + path, true);
+      x.setRequestHeader('Content-Type', 'application/json');
+      x.onload = function () {
+        var b = {}; try { b = JSON.parse(x.responseText || '{}'); } catch (e) {}
+        resolve({ status: x.status, body: b });
+      };
+      x.onerror = function () { resolve({ status: 0, body: {} }); };
+      x.send(JSON.stringify(body));
+    });
+  }
+  function enterApp(token, patient) {
+    try {
+      localStorage.setItem('pa_token', token);
+      localStorage.setItem('pa_patient', JSON.stringify(patient));
+    } catch (e) {}
+    location.replace(location.pathname + cleanQuery());
+  }
+
+  /* Consume a verification link on load. */
+  var linkParam = qs('verify');
+  if (linkParam) {
+    post('/email-door/verify', { hospitalId: hospId(), link: linkParam }).then(function (r) {
+      if (r.status === 200 && r.body && r.body.token) { enterApp(r.body.token, r.body.patient); return; }
+      try { sessionStorage.setItem('pa_link_err', '1'); } catch (e) {}
+      try { history.replaceState(null, '', location.pathname + cleanQuery()); } catch (e) {}
+      buildDoor();
+    });
+  } else {
+    buildDoor();
+  }
+
+  function buildDoor() {
+    var screen = document.querySelector('[data-pa="email"]');
+    if (!screen || $('paDoorPanel')) return;
+    var style = document.createElement('style');
+    style.textContent = '[data-pa="email"] > *:not(#paDoorPanel) { display: none !important; }'
+      + '#paDoorLink { display: block; text-align: center; text-decoration: none; margin-top: 12px; }';
+    document.head.appendChild(style);
+    var box = document.createElement('div');
+    box.id = 'paDoorPanel';
+    box.innerHTML =
+      '<h1>Email and password</h1>' +
+      '<p class="pa-sub">New or returning, one form. New here? We will email you a link to prove the address is yours, then you are in.' +
+      '<span class="pa-te">\u0C2E\u0C40 \u0C08\u0C2E\u0C46\u0C2F\u0C3F\u0C32\u0C4D\u200C\u0C15\u0C41 \u0C35\u0C46\u0C30\u0C41\u0C2B\u0C48 \u0C1A\u0C47\u0C2F\u0C21\u0C3E\u0C28\u0C3F\u0C15\u0C3F \u0C32\u0C3F\u0C02\u0C15\u0C4D \u0C2A\u0C02\u0C2A\u0C41\u0C24\u0C3E\u0C2E\u0C41</span></p>' +
+      '<div id="paDoorForm">' +
+      '<label class="pa-label" for="paDoorEmailIn">Email address</label>' +
+      '<input id="paDoorEmailIn" class="pa-input" type="email" autocomplete="email" placeholder="you@example.com">' +
+      '<label class="pa-label" for="paDoorPassIn">Password</label>' +
+      '<input id="paDoorPassIn" class="pa-input" type="password" autocomplete="current-password" placeholder="Your password">' +
+      '<div class="pa-err" id="paDoorErr"></div>' +
+      '<button class="pa-btn" id="paDoorGo" type="button">Continue</button>' +
+      '</div>' +
+      '<div id="paDoorSent" hidden>' +
+      '<p class="pa-sub">We sent a verification link to <b id="paDoorSentTo"></b>. Open it to finish signing in. The link works for 24 hours.</p>' +
+      '<div class="pa-demo" id="paDoorDemo" hidden>Demo mode: in the real product this link arrives in your email inbox.</div>' +
+      '<a class="pa-btn" id="paDoorLink" href="#" hidden>Open my verification link</a>' +
+      '<p class="pa-alt"><button class="pa-link" id="paDoorAgain" type="button">Use a different email</button></p>' +
+      '</div>';
+    screen.insertBefore(box, screen.firstChild);
+    var linkErr = false;
+    try {
+      linkErr = sessionStorage.getItem('pa_link_err') === '1';
+      if (linkErr) sessionStorage.removeItem('pa_link_err');
+    } catch (e) {}
+    if (linkErr) $('paDoorErr').textContent = 'That verification link is invalid or has expired. Enter your email and password to get a fresh one.';
+    $('paDoorGo').addEventListener('click', submitDoor);
+    $('paDoorAgain').addEventListener('click', function () {
+      $('paDoorSent').hidden = true;
+      $('paDoorForm').hidden = false;
+      $('paDoorErr').textContent = '';
+    });
+  }
+
+  function submitDoor() {
+    var email = $('paDoorEmailIn').value.trim();
+    var pw = $('paDoorPassIn').value;
+    var err = $('paDoorErr');
+    err.textContent = '';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = 'That email address does not look complete.'; return; }
+    if (!pw || pw.length < 6) { err.textContent = 'Password must be at least 6 characters.'; return; }
+    var btn = $('paDoorGo');
+    btn.disabled = true;
+    post('/email-door', { hospitalId: hospId(), email: email, password: pw }).then(function (r) {
+      btn.disabled = false;
+      if (r.status === 200 && r.body.status === 'SIGNED_IN' && r.body.token) { enterApp(r.body.token, r.body.patient); return; }
+      if (r.status === 200 && r.body.status === 'VERIFY_SENT') {
+        $('paDoorForm').hidden = true;
+        $('paDoorSent').hidden = false;
+        $('paDoorSentTo').textContent = email;
+        var a = $('paDoorLink');
+        if (r.body.demoLink) {
+          $('paDoorDemo').hidden = false;
+          a.hidden = false;
+          a.href = location.pathname + '?verify=' + encodeURIComponent(r.body.demoLink) + (qs('h') ? '&h=' + qs('h') : '');
+        } else {
+          $('paDoorDemo').hidden = true;
+          a.hidden = true;
+        }
+        return;
+      }
+      if (r.status === 401) { err.textContent = 'Wrong password for this email. Try again.'; return; }
+      var msg = (r.body && (r.body.detail || r.body.message)) || '';
+      if ((r.status === 409 || r.status === 400) && msg) { err.textContent = msg; return; }
+      err.textContent = 'Something went wrong. Please try again.';
+    });
+  }
+})();
+
+</script>
 </body>
 </html>
